@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Settings - MT5 Web Trader</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #030712;
+            --surface: #101827;
+            --border: #1f2937;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-strong: #0ea5e9;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+            margin: 0;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        a { color: var(--accent); }
+        .flash {
+            max-width: 980px;
+            margin: 0 auto 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.8);
+        }
+        .flash.success {
+            border-color: rgba(34, 197, 94, 0.45);
+            background: rgba(20, 83, 45, 0.32);
+        }
+        .flash.error {
+            border-color: rgba(248, 113, 113, 0.45);
+            background: rgba(127, 29, 29, 0.32);
+        }
+        form {
+            max-width: 980px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 40px rgba(2, 6, 23, 0.7);
+        }
+        fieldset {
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.5rem;
+            background: rgba(15, 23, 42, 0.7);
+        }
+        legend {
+            font-weight: 700;
+            padding: 0 0.5rem;
+            color: var(--accent);
+        }
+        .field {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        label span.label-text {
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="time"],
+        select {
+            width: 100%;
+            padding: 0.65rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #0b1221;
+            color: var(--text);
+        }
+        input[type="checkbox"] {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+        .checkbox-field {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+        button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #020617;
+            border: none;
+            padding: 0.85rem 2.25rem;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 18px 35px rgba(14, 165, 233, 0.4);
+            transition: transform 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        button:hover { transform: translateY(-1px) scale(1.01); }
+        .days label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-right: 0.6rem;
+            margin-bottom: 0.35rem;
+        }
+        .tooltip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.2rem;
+            height: 1.2rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            font-size: 0.7rem;
+            cursor: help;
+            color: var(--muted);
+            position: relative;
+        }
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0b1221;
+            color: var(--text);
+            padding: 0.5rem 0.7rem;
+            border-radius: 6px;
+            width: max-content;
+            max-width: 260px;
+            line-height: 1.3;
+            font-size: 0.75rem;
+            white-space: normal;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+            border: 1px solid var(--border);
+        }
+        .tooltip:hover::after,
+        .tooltip:focus::after { opacity: 1; }
+        small { color: var(--muted); }
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        button.secondary {
+            background: #0b1221;
+            color: var(--text);
+            border: 1px solid var(--border);
+            box-shadow: none;
+        }
+        button.secondary:hover { transform: translateY(-1px); }
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Trading Settings</h1>
+    <p><a href="/">Back to dashboard</a> | <a href="/offline">Data snapshots</a> | <a href="/readme">Strategy guide</a></p>
+    {% if message %}
+        <div class="flash {{ message_type }}">{{ message }}</div>
+    {% endif %}
+    <form method="post" action="/settings">
+        <fieldset>
+            <legend>Config Library</legend>
+            <div class="config-grid">
+                <div class="field">
+                    <label>
+                        <span class="label-text">Active config</span>
+                    </label>
+                    <input type="text" value="{{ active_config_name }}" readonly />
+                    <small>The running settings always live in the default config.</small>
+                </div>
+                <div class="field">
+                    <label>
+                        <span class="label-text">Saved configs</span>
+                    </label>
+                    <select name="selected_config" {% if not saved_configs %}disabled{% endif %}>
+                        {% if saved_configs %}
+                            {% for name in saved_configs %}
+                                <option value="{{ name }}" {% if selected_config == name %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="">No saved configs yet</option>
+                        {% endif %}
+                    </select>
+                    <small>Loading a saved config copies it into the active default config.</small>
+                </div>
+                <div class="field">
+                    <label>
+                        <span class="label-text">Save current form as</span>
+                    </label>
+                    <input
+                        type="text"
+                        name="config_name"
+                        placeholder="london_open"
+                        pattern="[A-Za-z0-9_-]{1,64}"
+                    />
+                    <small>Letters, numbers, underscores, and hyphens only. Existing names are overwritten.</small>
+                </div>
+            </div>
+            <div class="actions">
+                <button
+                    type="submit"
+                    name="settings_action"
+                    value="load_saved"
+                    class="secondary"
+                    {% if not saved_configs %}disabled{% endif %}
+                >
+                    Load selected config
+                </button>
+                <button type="submit" name="settings_action" value="save_named" class="secondary">Save as named config</button>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>Mode</legend>
+            <label class="checkbox-field">
+                <input type="checkbox" name="live_trading" {{ 'checked' if settings.live_trading else '' }} />
+                <span>Allow live trading
+                    <span class="tooltip" data-tooltip="Unlocks live trading controls once the confirmation keyword is also entered.">?</span>
+                </span>
+            </label>
+            <div class="field">
+                <label>
+                    <span class="label-text">Confirmation phrase
+                        <span class="tooltip" data-tooltip="Type ENABLE LIVE exactly to arm live trading. This reset happens every time the app restarts.">?</span>
+                    </span>
+                </label>
+                <input type="text" name="live_confirmation" value="{{ settings.live_confirmation }}" placeholder="ENABLE LIVE" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Live order deviation (points)
+                        <span class="tooltip" data-tooltip="Slippage tolerance sent to MT5 for live orders. Increase if broker frequently rejects with invalid price.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="live_order_deviation" min="0" value="{{ settings.live_order_deviation }}" />
+            </div>
+            <small><strong>Safety:</strong> Live trading only activates when the confirmation matches exactly.</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Symbol & Risk</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">Symbol
+                        <span class="tooltip" data-tooltip="Primary MT5 instrument tracked by the dashboard and strategies. Ensure it is visible in Market Watch.">?</span>
+                    </span>
+                </label>
+                <input type="text" name="symbol" value="{{ settings.symbol }}" required />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Volume
+                        <span class="tooltip" data-tooltip="Lot size submitted for manual and automated trades. Rounded to the instrument's volume step.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="volume" step="0.01" value="{{ settings.volume }}" required />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Max positions per symbol
+                        <span class="tooltip" data-tooltip="Caps the number of simultaneous open trades for the selected symbol.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="max_positions" value="{{ settings.risk.max_positions_per_symbol }}" min="1" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Daily loss limit (% of balance)
+                        <span class="tooltip" data-tooltip="Resets daily at UTC midnight. 0.003 = 0.3% of the starting balance for the day.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="daily_loss_limit_pct" value="{{ settings.risk.daily_loss_limit_pct }}" min="0" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Daily profit limit (% of balance)
+                        <span class="tooltip" data-tooltip="Resets daily at UTC midnight. 0.005 = 0.5% of the starting balance for the day.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="daily_profit_limit_pct" value="{{ settings.risk.daily_profit_limit_pct }}" min="0" />
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Strategy</legend>
+            {% set strategy_name = settings.strategy.name.value %}
+            {% set symbol_cfg = settings.strategy.params.get('symbol_config', {}) %}
+            <div class="field">
+                <label>
+                    <span class="label-text">Strategy preset</span>
+                </label>
+                <select name="strategy_name">
+                    <option value="dee" {% if strategy_name == 'dee' %}selected{% endif %}>dee</option>
+                    <option value="dee2" {% if strategy_name == 'dee2' %}selected{% endif %}>dee2</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Timeframe
+                        <span class="tooltip" data-tooltip="Timeframe used for strategy candles and pattern evaluation.">?</span>
+                    </span>
+                </label>
+                <select name="timeframe">
+                    {% for item in ['M1','M5','M15','M30','H1','H4','D1','W1','MN'] %}
+                        <option value="{{ item }}" {% if settings.strategy.params.get('timeframe','M1') == item %}selected{% endif %}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Lookback bars
+                        <span class="tooltip" data-tooltip="Number of candles fetched each evaluation cycle. Longer lookbacks increase signal stability.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="lookback" value="{{ settings.strategy.params.get('lookback',200) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text" id="ema-long-label">EMA long (trend gate)
+                        <span class="tooltip" id="ema-long-tooltip" data-tooltip="Long EMA for trend gating (default 60).">?</span>
+                    </span>
+                </label>
+                <input type="number" name="ema_long" value="{{ settings.strategy.params.get('ema_long',60) }}" />
+            </div>
+            <div class="field" data-strategy="dee" data-display="block">
+                <label>
+                    <span class="label-text">EMA short
+                        <span class="tooltip" data-tooltip="Short EMA for trend gating (default 20).">?</span>
+                    </span>
+                </label>
+                <input type="number" name="ema_short" value="{{ settings.strategy.params.get('ema_short',20) }}" />
+            </div>
+            <div class="field" data-strategy="dee" data-display="block">
+                <label>
+                    <span class="label-text">SMA short
+                        <span class="tooltip" data-tooltip="Short SMA for trend gating (default 20).">?</span>
+                    </span>
+                </label>
+                <input type="number" name="sma_short" value="{{ settings.strategy.params.get('sma_short',20) }}" />
+            </div>
+            <label class="checkbox-field" data-strategy="dee" data-display="flex">
+                <input type="checkbox" name="use_short_trend_filters" {{ 'checked' if settings.strategy.params.get('use_short_trend_filters', True) else '' }} />
+                <span>Require EMA short vs SMA short agreement
+                    <span class="tooltip" data-tooltip="When disabled, trend gating uses only EMA60 (close vs EMA60).">?</span>
+                </span>
+            </label>
+            <label class="checkbox-field" data-strategy="dee" data-display="flex">
+                <input type="checkbox" name="block_entries_above_ema_long" {{ 'checked' if settings.strategy.params.get('block_entries_above_ema_long', False) else '' }} />
+                <span>Block entries when price is above EMA long
+                    <span class="tooltip" data-tooltip="Prevents any new trades while the latest close is above the long-term EMA.">?</span>
+                </span>
+            </label>
+            <div class="field" data-strategy="dee" data-display="block">
+                <label>
+                    <span class="label-text">Trend separation (points)
+                        <span class="tooltip" data-tooltip="Minimum separation between EMA20 and SMA20 (points).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="trend_min_separation_points" value="{{ settings.strategy.params.get('trend_min_separation_points',15) }}" />
+            </div>
+            <div class="field" data-strategy="dee" data-display="block">
+                <label>
+                    <span class="label-text">Trend MA window (chart)
+                        <span class="tooltip" data-tooltip="Window for the trend EMA/SMA chart lines. Must be less than lookback.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="trend_window" value="{{ settings.strategy.params.get('trend_window',20) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Max spread (index points)
+                        <span class="tooltip" data-tooltip="Skip new trades when spread exceeds this many index points (0 disables the filter).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="max_spread" value="{{ settings.strategy.params.get('max_spread',0) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee2" data-display="block">
+            <legend>DEE2 Pattern</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">Check candles
+                        <span class="tooltip" data-tooltip="Maximum candle range used to search for the current gap before confirmation.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="number_of_check_candles" value="{{ settings.strategy.params.get('number_of_check_candles',5) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Minimum gap candles
+                        <span class="tooltip" data-tooltip="Minimum same-direction candles required to compose the current gap inside the check-candle range.">?</span>
+                    </span>
+                </label>
+                <input type="number" min="1" name="minimum_gap_candles" value="{{ settings.strategy.params.get('minimum_gap_candles',2) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Minimum reference candles
+                        <span class="tooltip" data-tooltip="Minimum same-direction candles required to compose the reference gap in relative mode.">?</span>
+                    </span>
+                </label>
+                <input type="number" min="1" name="minimum_reference_gap_candles" value="{{ settings.strategy.params.get('minimum_reference_gap_candles',2) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Confirmation direction mode
+                        <span class="tooltip" data-tooltip="Opposite only keeps legacy behavior. Opposite or same allows candle N confirmation with either direction.">?</span>
+                    </span>
+                </label>
+                <select name="confirmation_gap_direction_mode">
+                    {% set confirmation_gap_direction_mode = settings.strategy.params.get('confirmation_gap_direction_mode', 'opposite_only') %}
+                    <option value="opposite_only" {% if confirmation_gap_direction_mode == 'opposite_only' %}selected{% endif %}>Opposite only</option>
+                    <option value="opposite_or_same" {% if confirmation_gap_direction_mode == 'opposite_or_same' %}selected{% endif %}>Opposite or same</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Gap threshold mode
+                        <span class="tooltip" data-tooltip="Absolute uses the fixed threshold below. Relative compares the current effective gap G against X times a reference effective gap R built from candles before the N-candle gap window.">?</span>
+                    </span>
+                </label>
+                <select name="gap_threshold_mode">
+                    {% set gap_threshold_mode = settings.strategy.params.get('gap_threshold_mode', 'absolute') %}
+                    <option value="absolute" {% if gap_threshold_mode == 'absolute' %}selected{% endif %}>Absolute</option>
+                    <option value="relative" {% if gap_threshold_mode == 'relative' %}selected{% endif %}>Relative</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Absolute gap threshold (index points)
+                        <span class="tooltip" data-tooltip="Used only in absolute mode. Sum of same-direction candle bodies before confirmation must reach at least this value after overlap removal.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="gap_threshold" value="{{ settings.strategy.params.get('gap_threshold',100.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Relative multiplier X
+                        <span class="tooltip" data-tooltip="Used only in relative mode. Trade passes when current effective gap G is at least X times the reference effective gap R.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" min="0" name="gap_relative_multiplier" value="{{ settings.strategy.params.get('gap_relative_multiplier',1.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Reference candles Y
+                        <span class="tooltip" data-tooltip="Used only in relative mode. R is built inside these candles immediately before the N-candle max gap search window, using the same direction, EMA, and overlap rules as G.">?</span>
+                    </span>
+                </label>
+                <input type="number" min="1" name="gap_relative_reference_candles" value="{{ settings.strategy.params.get('gap_relative_reference_candles',3) }}" />
+            </div>
+            <label class="checkbox-field">
+                <input type="checkbox" name="gap_directional_shadow_overlap" {{ 'checked' if settings.strategy.params.get('gap_directional_shadow_overlap', False) else '' }} />
+                Remove directional shadow overlap
+                <span class="tooltip" data-tooltip="When enabled, earlier same-direction wick range is treated as already-covered gap space. BUY gap uses upper shadows; SELL gap uses lower shadows.">?</span>
+            </label>
+            <div class="field">
+                <label>
+                    <span class="label-text">Gap kept after confirmation (%)
+                        <span class="tooltip" data-tooltip="After subtracting opposite-direction spike from the confirmation candle, remaining gap must be >= this fraction of the original gap (0.5 = 50%).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" min="0" max="1" name="confirmation_retention_ratio" value="{{ settings.strategy.params.get('confirmation_retention_ratio',0.5) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Post-confirm hold seconds
+                        <span class="tooltip" data-tooltip="After confirmation, hold only when live price is beyond the confirmation shadow extreme (BUY: ask above candle high, SELL: bid below candle low) for this many seconds before entry.">?</span>
+                    </span>
+                </label>
+                <input type="number" min="0" name="post_confirmation_hold_seconds" value="{{ settings.strategy.params.get('post_confirmation_hold_seconds',15) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee2" data-display="block">
+            <legend>DEE2 Trade (Balance %)</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">SL % of balance
+                        <span class="tooltip" data-tooltip="Stop-loss dollar amount as a fraction of balance (0.0003 = 0.03%).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="sl_balance_pct" value="{{ settings.strategy.params.get('sl_balance_pct',0.0003) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">SL distance (MT5 points)
+                        <span class="tooltip" data-tooltip="Fixed SL distance used to size lots when dynamic SL is disabled (net loss stays at SL % including commission).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="sl_points_target" value="{{ settings.strategy.params.get('sl_points_target',60.0) }}" />
+            </div>
+            <label class="checkbox-field">
+                <input type="checkbox" name="use_dynamic_sl_distance" {{ 'checked' if settings.strategy.params.get('use_dynamic_sl_distance', False) else '' }} />
+                Use dynamic SL distance
+                <span class="tooltip" data-tooltip="When enabled, choose the dynamic SL mode below: confirmation shadow anchor or percentage of detected gap.">?</span>
+            </label>
+            <div class="field">
+                <label>
+                    <span class="label-text">Dynamic SL mode
+                        <span class="tooltip" data-tooltip="Confirmation shadow: BUY uses confirmation low, SELL uses confirmation high. Gap percent: SL distance = X% of detected gap.">?</span>
+                    </span>
+                </label>
+                {% set dynamic_sl_mode = settings.strategy.params.get('dynamic_sl_mode','confirmation_shadow') %}
+                <select name="dynamic_sl_mode">
+                    <option value="confirmation_shadow" {% if dynamic_sl_mode == 'confirmation_shadow' %}selected{% endif %}>Confirmation shadow</option>
+                    <option value="gap_percent" {% if dynamic_sl_mode == 'gap_percent' %}selected{% endif %}>Gap percent</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Dynamic SL gap percent
+                        <span class="tooltip" data-tooltip="Used when Dynamic SL mode is Gap percent. SL distance = detected gap * (value / 100). Default 55 means 55% of gap.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" min="0" name="dynamic_sl_gap_percent" value="{{ settings.strategy.params.get('dynamic_sl_gap_percent',55.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">TP percent more when SL is dynamic
+                        <span class="tooltip" data-tooltip="Used when dynamic SL is enabled. Confirmation shadow mode: TP USD target = SL USD target * (1 + value). Gap percent mode: TP distance = SL distance * (1 + value).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" min="0" name="tp_percent_more_when_sl_dynamic" value="{{ settings.strategy.params.get('tp_percent_more_when_sl_dynamic',0.1) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">TP % of balance
+                        <span class="tooltip" data-tooltip="Take-profit dollar amount as a fraction of balance (0.0004 = 0.04%).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="tp_balance_pct" value="{{ settings.strategy.params.get('tp_balance_pct',0.0004) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Commission per lot (USD)
+                        <span class="tooltip" data-tooltip="Used to adjust SL/TP so net PnL matches the balance percent targets.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="commission_per_lot_usd" value="{{ settings.strategy.params.get('commission_per_lot_usd',0.0) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee" data-display="block">
+            <legend>DEE Long Candle</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">Check candles
+                        <span class="tooltip" data-tooltip="Number of closed candles used for the baseline (median).">?</span>
+                    </span>
+                </label>
+                <input type="number" name="number_of_check_candles" value="{{ settings.strategy.params.get('number_of_check_candles',5) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Long candle multiplier
+                        <span class="tooltip" data-tooltip="Candidate range must be >= median * multiplier.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="long_candle_multiplier" value="{{ settings.strategy.params.get('long_candle_multiplier',2.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Min long candle points
+                        <span class="tooltip" data-tooltip="Absolute minimum range for a long candle (points).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="min_long_candle_points" value="{{ settings.strategy.params.get('min_long_candle_points',60) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Min body ratio
+                        <span class="tooltip" data-tooltip="Body / range must be >= this ratio.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="min_body_ratio" value="{{ settings.strategy.params.get('min_body_ratio',0.55) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee" data-display="block">
+            <legend>DEE Confirmation</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">Confirmation mode
+                        <span class="tooltip" data-tooltip="Choose how confirmation candles are evaluated after a long candle. Opposite + weaker expects a pullback candle in the opposite direction with smaller range.">?</span>
+                    </span>
+                </label>
+                <select name="confirmation_mode">
+                    {% set confirmation_mode = settings.strategy.params.get('confirmation_mode','opposite_weaker') %}
+                    <option value="opposite_weaker" {% if confirmation_mode == 'opposite_weaker' %}selected{% endif %}>Opposite direction (weaker)</option>
+                    <option value="same_direction" {% if confirmation_mode == 'same_direction' %}selected{% endif %}>Same direction</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Confirmation candles required
+                        <span class="tooltip" data-tooltip="How many confirming candles are required after the long candle.">?</span>
+                    </span>
+                </label>
+                <input type="number" name="number_of_confirmation_candles" value="{{ settings.strategy.params.get('number_of_confirmation_candles',1) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Confirmation max size (ratio of long candle)
+                        <span class="tooltip" data-tooltip="Only used in Opposite + weaker mode. Confirmation range must be <= long candle range * ratio (0.5 = half the long candle).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" min="0.1" max="1.0" name="percentage_of_long_config" value="{{ settings.strategy.params.get('percentage_of_long_config',0.5) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee" data-display="block">
+            <legend>DEE Trade (SL/TP)</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">SL buffer (points)
+                        <span class="tooltip" data-tooltip="Buffer added beyond the long candle extreme (points).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="sl_buffer_points" value="{{ settings.strategy.params.get('sl_buffer_points',20) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Min SL points
+                        <span class="tooltip" data-tooltip="Minimum SL distance from entry (points).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="min_sl_points" value="{{ settings.strategy.params.get('min_sl_points',80) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Max SL points
+                        <span class="tooltip" data-tooltip="Abort trade if SL is larger than this (points).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="max_sl_points" value="{{ settings.strategy.params.get('max_sl_points',250) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">TP R multiple
+                        <span class="tooltip" data-tooltip="Take-profit distance in R multiples (2.0 = 2R).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.1" name="tp_r_multiple" value="{{ settings.strategy.params.get('tp_r_multiple',2.0) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset data-strategy="dee" data-display="block">
+            <legend>DEE Risk (Sizing)</legend>
+            <label class="checkbox-field">
+                <input type="checkbox" name="sl_risk_ratio_enabled" {{ 'checked' if settings.strategy.params.get('sl_risk_ratio_enabled', False) else '' }} />
+                <span>Use SL risk ratio (simple SL)
+                    <span class="tooltip" data-tooltip="First calculate SL normally (buffer + min/max). Then apply the ratio below to scale the final SL distance only. TP and lot sizing do not change.">?</span>
+                </span>
+            </label>
+            <div class="field">
+                <label>
+                    <span class="label-text">SL risk ratio (0.1 - 1.0)
+                        <span class="tooltip" data-tooltip="Fraction of the calculated SL distance (0.5 = SL halfway to entry). Does not change TP or lots.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.05" min="0.1" max="1.0" name="sl_risk_ratio" value="{{ settings.strategy.params.get('sl_risk_ratio',1.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Max lot size
+                        <span class="tooltip" data-tooltip="Cap the computed position size. The strategy will not exceed this lot size.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" min="0.01" name="max_lot" value="{{ settings.strategy.params.get('max_lot',2.0) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Risk pct per trade
+                        <span class="tooltip" data-tooltip="Fraction of balance risked per trade (0.003 = 0.3%).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="risk_pct" value="{{ settings.strategy.params.get('risk_pct',0.003) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Commission per lot (USD)
+                        <span class="tooltip" data-tooltip="Used in position sizing to account for commission per 1.0 lot.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="commission_per_lot_usd" value="{{ settings.strategy.params.get('commission_per_lot_usd',5.0) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Symbol Defaults (YM/US30)</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">MT5 point to index point
+                        <span class="tooltip" data-tooltip="Conversion from MT5 points to index points (0.1 for YM/US30).">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.0001" name="mt5_point_to_index_point" value="{{ symbol_cfg.get('mt5_point_to_index_point',0.1) }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Value per index point per lot (USD)
+                        <span class="tooltip" data-tooltip="Dollar value of 1.0 index point per 1.0 lot.">?</span>
+                    </span>
+                </label>
+                <input type="number" step="0.01" name="value_per_index_point_per_lot_usd" value="{{ symbol_cfg.get('value_per_index_point_per_lot_usd',1.0) }}" />
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Scheduler</legend>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 1 start (UTC)
+                        <span class="tooltip" data-tooltip="Automation begins at this UTC time for scheduler window 1 on its allowed days.">?</span>
+                    </span>
+                </label>
+                <input type="time" name="start_time" value="{{ settings.scheduler.start_time }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 1 end (UTC)
+                        <span class="tooltip" data-tooltip="Automation pauses after this UTC time for scheduler window 1. Supports overnight windows.">?</span>
+                    </span>
+                </label>
+                <input type="time" name="end_time" value="{{ settings.scheduler.end_time }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 1 allowed days
+                        <span class="tooltip" data-tooltip="Engine trades in scheduler window 1 only on checked days. Unchecked days still stream ticks but skip execution.">?</span>
+                    </span>
+                </label>
+                <div class="days">
+                    {% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+                        <label>
+                            <input type="checkbox" name="allowed_days" value="{{ day }}" {% if day in settings.scheduler.allowed_days %}checked{% endif %} />
+                            {{ day }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <label class="checkbox-field">
+                <input type="checkbox" name="window2_enabled" {{ 'checked' if settings.scheduler.window2_enabled else '' }} />
+                Enable second scheduler window
+                <span class="tooltip" data-tooltip="Adds a second independent UTC trading window with its own days and hours.">?</span>
+            </label>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 2 start (UTC)
+                        <span class="tooltip" data-tooltip="Automation begins at this UTC time for scheduler window 2 on its allowed days.">?</span>
+                    </span>
+                </label>
+                <input type="time" name="start_time_2" value="{{ settings.scheduler.start_time_2 }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 2 end (UTC)
+                        <span class="tooltip" data-tooltip="Automation pauses after this UTC time for scheduler window 2. Supports overnight windows.">?</span>
+                    </span>
+                </label>
+                <input type="time" name="end_time_2" value="{{ settings.scheduler.end_time_2 }}" />
+            </div>
+            <div class="field">
+                <label>
+                    <span class="label-text">Window 2 allowed days
+                        <span class="tooltip" data-tooltip="Engine trades in scheduler window 2 only on checked days.">?</span>
+                    </span>
+                </label>
+                <div class="days">
+                    {% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+                        <label>
+                            <input type="checkbox" name="allowed_days_2" value="{{ day }}" {% if day in settings.scheduler.allowed_days_2 %}checked{% endif %} />
+                            {{ day }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" name="settings_action" value="save_default">Save default settings</button>
+        </div>
+    </form>
+    <script>
+        (function () {
+            const strategySelect = document.querySelector('select[name="strategy_name"]');
+            const emaLabel = document.getElementById("ema-long-label");
+            const emaTooltip = document.getElementById("ema-long-tooltip");
+
+            function applyStrategy() {
+                const name = strategySelect ? strategySelect.value : "dee";
+                document.querySelectorAll("[data-strategy]").forEach((el) => {
+                    const target = el.getAttribute("data-strategy");
+                    const display = el.getAttribute("data-display") || "block";
+                    const active = target === name;
+                    el.style.display = active ? display : "none";
+                    el.querySelectorAll("input, select, textarea").forEach((input) => {
+                        input.disabled = !active;
+                    });
+                });
+                if (emaLabel) {
+                    emaLabel.textContent = name === "dee2" ? "EMA period (from MQL5)" : "EMA long (trend gate)";
+                }
+                if (emaTooltip) {
+                    emaTooltip.dataset.tooltip = name === "dee2"
+                        ? "Label only; EMA value is read from the MQL5 exporter file."
+                        : "Long EMA for trend gating (default 60).";
+                }
+            }
+
+            if (strategySelect) {
+                strategySelect.addEventListener("change", applyStrategy);
+                applyStrategy();
+            }
+        })();
+    </script>
+</body>
+</html>

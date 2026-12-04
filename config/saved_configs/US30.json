@@ -1,0 +1,73 @@
+{
+  "symbol": "US30",
+  "volume": 0.1,
+  "live_order_deviation": 20,
+  "live_trading": false,
+  "live_confirmation": "",
+  "strategy": {
+    "name": "dee2",
+    "params": {
+      "timeframe": "M1",
+      "lookback": 1,
+      "ema_period": 14,
+      "ema_long": 14,
+      "max_spread": 50.0,
+      "number_of_check_candles": 6,
+      "minimum_gap_candles": 2,
+      "minimum_reference_gap_candles": 2,
+      "confirmation_gap_direction_mode": "opposite_only",
+      "sl_balance_pct": 0.003,
+      "tp_balance_pct": 0.004,
+      "sl_points_target": 60.0,
+      "use_dynamic_sl_distance": true,
+      "dynamic_sl_mode": "gap_percent",
+      "dynamic_sl_gap_percent": 43.0,
+      "tp_percent_more_when_sl_dynamic": 0.7,
+      "gap_threshold": 10.0,
+      "gap_threshold_mode": "absolute",
+      "gap_relative_multiplier": 1.5,
+      "gap_relative_reference_candles": 3,
+      "gap_directional_shadow_overlap": true,
+      "confirmation_retention_ratio": 0.6,
+      "post_confirmation_hold_seconds": 3,
+      "commission_per_lot_usd": 0.0,
+      "symbol_config": {
+        "mt5_point_to_index_point": 0.1,
+        "value_per_index_point_per_lot_usd": 1.51
+      },
+      "ema_source_timeframe": "M5",
+      "execution": "oanda_demo_jev",
+      "jev_min_probability": 0.5,
+      "broker_time_offset_seconds": 7200,
+      "terminal_path": "C:\\Program Files\\OANDA MetaTrader 5 Terminal\\terminal64.exe",
+      "max_account_risk_pct": 0.003,
+      "max_spread_stop_ratio": 0.3333333333333333
+    }
+  },
+  "scheduler": {
+    "start_time": "14:30",
+    "end_time": "16:30",
+    "allowed_days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "window2_enabled": false,
+    "start_time_2": "00:00",
+    "end_time_2": "23:59",
+    "allowed_days_2": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ]
+  },
+  "risk": {
+    "max_positions_per_symbol": 1,
+    "daily_loss_limit_pct": 0.006,
+    "daily_profit_limit_pct": 0.012
+  }
+}

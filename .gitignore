@@ -1,0 +1,11 @@
+.venv/
+text/.venv
+__pycache__/
+*.pyc
+logs/
+.env
+.env.*
+data/*
+!data/.gitkeep
+test/.tmp/
+.DS_Store

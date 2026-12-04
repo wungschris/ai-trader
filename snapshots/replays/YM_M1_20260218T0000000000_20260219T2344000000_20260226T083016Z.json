@@ -1,0 +1,63 @@
+{
+  "snapshot_id": "YM_M1_20260218T0000000000_20260219T2344000000",
+  "finished_at_utc": "2026-02-26T08:30:16.666397+00:00",
+  "balance_start": 10000.0,
+  "balance_end": 10000.0,
+  "summary": {
+    "trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate": 0.0,
+    "net_pnl": 0.0,
+    "avg_win": 0.0,
+    "avg_loss": 0.0,
+    "balance_start": 10000.0,
+    "balance_end": 10000.0
+  },
+  "trades": [],
+  "settings_snapshot": {
+    "symbol": "YM",
+    "volume": 0.1,
+    "live_order_deviation": 20,
+    "live_trading": true,
+    "live_confirmation": "ENABLE LIVE",
+    "strategy": {
+      "name": "dee2",
+      "params": {
+        "timeframe": "M1",
+        "lookback": 1,
+        "ema_period": 1,
+        "ema_long": 1,
+        "max_spread": 15.0,
+        "number_of_check_candles": 3,
+        "sl_balance_pct": 0.003,
+        "tp_balance_pct": 0.004,
+        "sl_points_target": 60.0,
+        "gap_threshold": 60.0,
+        "confirmation_retention_ratio": 0.5,
+        "post_confirmation_hold_seconds": 5,
+        "commission_per_lot_usd": 5.0,
+        "symbol_config": {
+          "mt5_point_to_index_point": 0.15,
+          "value_per_index_point_per_lot_usd": 1.0
+        }
+      }
+    },
+    "scheduler": {
+      "start_time": "02:58",
+      "end_time": "17:24",
+      "allowed_days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri"
+      ]
+    },
+    "risk": {
+      "max_positions_per_symbol": 1,
+      "daily_loss_limit_pct": 0.003,
+      "daily_profit_limit_pct": 0.5
+    }
+  }
+}

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MT5 Web Trader</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #05070e;
+            --card: #0f182b;
+            --card-border: #1f2a40;
+            --primary: #22d3ee;
+            --primary-accent: #0ea5e9;
+            --danger: #f87171;
+            --text: #f8fafc;
+            --muted: #8b9bb4;
+            --success: #34d399;
+            --glow: rgba(34, 211, 238, 0.2);
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Space Grotesk", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+            background: radial-gradient(circle at top, #0b1222 0%, #05070e 70%);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -20% -20% auto auto;
+            width: 520px;
+            height: 520px;
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.2), transparent 65%);
+            filter: blur(10px);
+            pointer-events: none;
+            z-index: -1;
+        }
+        a { color: var(--primary); }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(120deg, #0e1a32, #162b4a);
+            padding: 1.5rem 1.8rem;
+            border-radius: 18px;
+            box-shadow: 0 18px 35px rgba(5, 10, 20, 0.5);
+            margin-bottom: 1.5rem;
+        }
+        header h1 { margin: 0 0 0.25rem; letter-spacing: 0.03em; }
+        section {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.4rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 14px 30px rgba(2, 6, 23, 0.55);
+        }
+        section.dashboard {
+            background: transparent;
+            border: none;
+            padding: 0;
+            box-shadow: none;
+        }
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            box-shadow: 0 14px 30px rgba(2, 6, 23, 0.55);
+            animation: panel-fade 0.5s ease both;
+        }
+        @keyframes panel-fade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.1fr 2.2fr 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        @media (max-width: 1200px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+        .badge {
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+        }
+        .badge-live { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
+        .badge-off { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+        button {
+            background: var(--primary);
+            color: #020617;
+            border: none;
+            padding: 0.7rem 1.6rem;
+            border-radius: 999px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 10px 22px var(--glow);
+        }
+        button[disabled] { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+        button.active { box-shadow: 0 0 25px rgba(56, 189, 248, 0.7); border: 1px solid var(--primary-accent); }
+        button.secondary {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            box-shadow: none;
+        }
+        button.danger {
+            background: var(--danger);
+            color: #08111f;
+            box-shadow: 0 8px 20px rgba(248, 113, 113, 0.3);
+        }
+        button.table-action {
+            padding: 0.35rem 0.9rem;
+            font-size: 0.75rem;
+            box-shadow: none;
+        }
+        button:hover { transform: translateY(-1px) scale(1.01); }
+        button:active { transform: translateY(0); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 0.45rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); text-align: left; }
+        th { text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.7rem; color: var(--muted); }
+        #logs { height: 220px; overflow-y: auto; background: #030712; color: var(--success); padding: 0.75rem; border-radius: 8px; font-family: "JetBrains Mono", "Fira Code", monospace; }
+        #logs div { font-size: 0.82rem; margin-bottom: 0.35rem; }
+        .metric { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.45rem; }
+        .metric span.value { font-size: 1.2rem; font-weight: 600; color: var(--primary); }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+        small { color: var(--muted); }
+        .notice {
+            margin-top: 0.5rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .notice.success { background: rgba(74, 222, 128, 0.12); color: var(--success); }
+        .notice.error { background: rgba(248, 113, 113, 0.12); color: var(--danger); }
+        .notice.warning { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+        .metric span.value.small { font-size: 0.95rem; color: var(--muted); }
+        .chart-box {
+            margin-top: 0.75rem;
+            background: linear-gradient(180deg, #0b1221, #09111f);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.6rem;
+        }
+        .chart-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1rem;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-bottom: 0.4rem;
+        }
+        .chart-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .chart-actions button {
+            padding: 0.25rem 0.75rem;
+            font-size: 0.7rem;
+            box-shadow: none;
+        }
+        .chart-hint {
+            margin-top: 0.4rem;
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+        .chart-canvas {
+            width: 100%;
+            height: 220px;
+            display: block;
+            cursor: grab;
+        }
+        .chart-canvas.dragging {
+            cursor: grabbing;
+        }
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1.2rem;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 0.5rem;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .legend-swatch {
+            width: 0.75rem;
+            height: 0.2rem;
+            border-radius: 999px;
+            background: var(--muted);
+        }
+        .legend-ema { background: #38bdf8; }
+        .legend-sma { background: #fbbf24; }
+        .legend-gap { background: #22d3ee; }
+        .legend-reference { background: #f59e0b; }
+        .conditions {
+            margin-top: 0.6rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 0.45rem;
+            font-size: 0.8rem;
+        }
+        .condition {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--muted);
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            padding: 0.35rem 0.5rem;
+            border-radius: 8px;
+        }
+        .condition input {
+            width: 1rem;
+            height: 1rem;
+        }
+        .plan-box {
+            margin-top: 0.75rem;
+            background: #0b1221;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.75rem;
+        }
+        .checklist-box {
+            margin-top: 0.75rem;
+            background: #0b1221;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.75rem;
+        }
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 2fr) minmax(260px, 1fr);
+            gap: 1rem;
+            align-items: start;
+        }
+        .monitor-left .metric span.value {
+            color: var(--primary);
+        }
+        .monitor-right .plan-box,
+        .monitor-right .checklist-box {
+            margin-top: 0;
+        }
+        .monitor-right {
+            display: grid;
+            gap: 0.9rem;
+        }
+        @media (max-width: 1000px) {
+            .monitor-grid { grid-template-columns: 1fr; }
+        }
+        .plan-title {
+            margin: 0 0 0.5rem;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+        .checklist-subtitle {
+            margin: 0 0 0.6rem;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .plan-grid {
+            display: grid;
+            gap: 0.35rem;
+            font-size: 0.85rem;
+        }
+        .plan-row {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+        }
+        .plan-row span.value {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .checklist-grid {
+            display: grid;
+            gap: 0.6rem;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        .checklist-section {
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 8px;
+            padding: 0.6rem;
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .checklist-section h5 {
+            margin: 0 0 0.4rem;
+            font-size: 0.85rem;
+            color: var(--text);
+            letter-spacing: 0.03em;
+        }
+        .step-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.45rem;
+        }
+        .step-chip {
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 8px;
+            padding: 0.45rem 0.5rem;
+            background: rgba(15, 23, 42, 0.8);
+            display: grid;
+            gap: 0.18rem;
+        }
+        .step-chip-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            letter-spacing: 0.04em;
+        }
+        .step-chip-label {
+            font-size: 0.68rem;
+            color: var(--muted);
+        }
+        .step-chip-state {
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .step-chip.pass .step-chip-state { color: var(--success); }
+        .step-chip.fail .step-chip-state { color: var(--danger); }
+        .step-chip.wait .step-chip-state { color: #fbbf24; }
+        @media (max-width: 560px) {
+            .step-summary-grid { grid-template-columns: 1fr; }
+        }
+        .checklist-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.8rem;
+            margin-bottom: 0.3rem;
+        }
+        .checklist-row span.value {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .checklist-pass { color: var(--success); }
+        .checklist-fail { color: var(--danger); }
+        .checklist-note { color: var(--muted); font-style: italic; }
+        .tooltip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.15rem;
+            height: 1.15rem;
+            border-radius: 999px;
+            border: 1px solid var(--muted);
+            font-size: 0.65rem;
+            margin-left: 0.35rem;
+            cursor: help;
+            position: relative;
+            color: var(--muted);
+        }
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 140%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0b1221;
+            color: var(--text);
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            width: max-content;
+            max-width: 220px;
+            font-size: 0.75rem;
+            white-space: normal;
+            line-height: 1.2;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 24px rgba(3, 7, 18, 0.65);
+        }
+        .tooltip:focus::after,
+        .tooltip:hover::after { opacity: 1; }
+    </style>
+    <script>
+        window.APP_STATE = {
+            symbol: "{{ settings.symbol }}",
+            volume: {{ settings.volume }},
+            mode: "{{ settings.trading_mode_label() }}",
+            maxSpread: {{ settings.strategy.params.get('max_spread', 0) }}
+        };
+    </script>
+    <script defer src="/static/app.js?v={{ app_js_version }}"></script>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>MT5 Trader</h1>
+     
+        </div>
+        <div>
+            <p><a href="/history">Performance, decisions and locked settings</a></p>
+        </div>
+    </header>
+
+    {% include "jev_panel.html" %}
+    <section class="dashboard">
+        <div class="panel panel--status">
+            <h3>Connection & Account
+                <span class="tooltip" data-tooltip="Shows the latest engine state and account balances.">?</span>
+            </h3>
+            <div class="metric">
+                <span>Status</span>
+                <span id="engine-status" class="value">{{ 'running' if status.running else 'stopped' }}</span>
+            </div>
+            <div class="metric">
+                <span>Trading window
+                    <span class="tooltip" data-tooltip="Scheduler blocks trading outside the configured UTC time window and days.">?</span>
+                </span>
+                <span id="scheduler-status" class="value" data-next-open="{{ status.next_window_open_utc.isoformat() if status.next_window_open_utc else '' }}">{{ 'Open' if status.scheduler_allowed else 'Closed' }}</span>
+            </div>
+            <div class="metric">
+                <span>Broker market
+                    <span class="tooltip" data-tooltip="Determined from MT5 tick freshness. Closed if no quotes recently.">?</span>
+                </span>
+                <span id="market-status" class="value">{{ 'Open' if status.market_open else 'Closed' }}</span>
+            </div>
+            <div class="metric">
+                <span>Last action
+                    <span class="tooltip" data-tooltip="Latest engine message such as trade execution, strategy signal or risk block.">?</span>
+                </span>
+                <span id="engine-message" class="value small">{{ status.message or 'Idle' }}</span>
+            </div>
+            <div class="metric">
+                <span>Last heartbeat
+                    <span class="tooltip" data-tooltip="Timestamp of the most recent engine iteration. Updates while the loop is running.">?</span>
+                </span>
+                <span id="last-heartbeat" class="value small">{{ status.last_heartbeat or '--' }}</span>
+            </div>
+            <div class="metric">
+                <span>Account Balance</span>
+                <span id="account-balance" class="value">{{ account.get('balance') or 'N/A' }}</span>
+            </div>
+            <div class="metric">
+                <span>Equity</span>
+                <span id="account-equity" class="value">{{ account.get('equity') or 'N/A' }}</span>
+            </div>
+            <div class="metric">
+                <span>Risk per trade</span>
+                <span id="risk-pct" class="value small">{{ '%.2f'|format((settings.strategy.params.get('risk_pct',0.003) * 100)) }}%</span>
+            </div>
+        </div>
+        <div class="panel panel--monitor">
+            <h3>Symbol Monitor
+                <span class="tooltip" data-tooltip="Live tick snapshot streamed from MT5 Market Watch.">?</span>
+            </h3>
+            <div class="monitor-grid">
+                <div class="monitor-left">
+                    <p>Active symbol: <strong id="active-symbol">{{ settings.symbol }}</strong></p>
+                    <div class="metric">
+                        <span>Bid</span><span id="tick-bid" class="value">--</span>
+                    </div>
+                    <div class="metric">
+                        <span>Ask</span><span id="tick-ask" class="value">--</span>
+                    </div>
+                    <div class="metric">
+                        <span>Spread (MT5 pts)
+                            <span class="tooltip" data-tooltip="Spread shown in MT5 points (ask-bid / point).">?</span>
+                        </span>
+                        <span id="tick-spread" class="value">--</span>
+                    </div>
+                    <div class="metric">
+                        <span>Spread (index pts)
+                            <span class="tooltip" data-tooltip="Spread shown in index points (ask-bid / trade tick size).">?</span>
+                        </span>
+                        <span id="tick-spread-index" class="value">--</span>
+                    </div>
+                    <div class="metric">
+                        <span id="ema-label">EMA({{ settings.strategy.params.ema_long }}) on closed {{ settings.strategy.params.ema_source_timeframe }}
+                            <span class="tooltip" data-tooltip="Calculated directly from OANDA MT5 closing prices. Each M1 candle uses the last M5 candle that had closed at that time.">?</span>
+                        </span>
+                        <span id="ema-60" class="value">--</span>
+                    </div>
+                    <div class="chart-box">
+                    <div class="chart-meta">
+                        <span>TF: <span id="rates-timeframe">--</span></span>
+                        <span>Lookback: <span id="rates-lookback">--</span></span>
+                        <span>EMA window: <span id="rates-trend-window">--</span></span>
+                        <span>EMA series: <span id="rates-ema-series">--</span></span>
+                        <span>EMA gate: <span id="rates-trend">--</span></span>
+                        <span>Bars: <span id="rates-count">--</span></span>
+                        <span>Last bar: <span id="rates-last-time">--</span></span>
+                        <span class="chart-actions">
+                            <button type="button" id="chart-zoom-in">Zoom +</button>
+                            <button type="button" id="chart-zoom-out" class="secondary">Zoom -</button>
+                            <button type="button" id="chart-fit" class="secondary">Fit</button>
+                        </span>
+                    </div>
+                    <canvas id="rates-chart" class="chart-canvas"></canvas>
+                    <div class="chart-hint">Drag to pan. Scroll to zoom. Fit resets the view.</div>
+                    <div class="notice warning" id="ema-series-warning" style="display:none;"></div>
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-swatch legend-ema"></span>EMA series</span>
+                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>G candles</span>
+                            <span class="legend-item"><span class="legend-swatch legend-reference"></span>R candles</span>
+                            <span>Rule: trade is blocked if EMA series is missing for required candles.</span>
+                        </div>
+                        <div class="conditions">
+                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Pattern candles above EMA</label>
+                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Pattern candles below EMA</label>
+                            <label class="condition"><input id="cond-ema60-long" type="checkbox" disabled />Last close &gt;= EMA</label>
+                            <label class="condition"><input id="cond-ema60-short" type="checkbox" disabled />Last close &lt; EMA</label>
+                            <label class="condition"><input id="cond-agree" type="checkbox" disabled />EMA gate satisfied</label>
+                            <label class="condition"><input id="cond-spread-ok" type="checkbox" disabled />Spread OK (&lt;= <span id="max-spread">--</span> index pts)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="monitor-right">
+                    <div class="plan-box">
+                        <h4 class="plan-title">Trade Plan</h4>
+                        <div class="plan-grid">
+                            <div class="plan-row"><span>Action</span><span id="plan-action" class="value">--</span></div>
+                            <div class="plan-row"><span>Entry</span><span id="plan-entry" class="value">--</span></div>
+                            <div class="plan-row"><span>SL</span><span id="plan-sl" class="value">--</span></div>
+                            <div class="plan-row"><span>TP</span><span id="plan-tp" class="value">--</span></div>
+                            <div class="plan-row"><span>Lots</span><span id="plan-lots" class="value">--</span></div>
+                            <div class="plan-row"><span>Reason</span><span id="plan-reason" class="value">--</span></div>
+                            <div class="plan-row"><span>Updated</span><span id="plan-updated" class="value">--</span></div>
+                        </div>
+                    </div>
+                    <div class="checklist-box">
+                        <h4 class="plan-title">DEE2 Step-by-Step Checklist</h4>
+                        <div class="checklist-subtitle">Track live gap build, overlap-free gap, confirmation subtraction, and confirmation-body hold timer before entry.</div>
+                        <div id="dee-checklist" class="checklist-grid">
+                            <div class="checklist-section">
+                                <h5>STEP TRACKER</h5>
+                                <div class="step-summary-grid">
+                                    <div class="step-chip wait">
+                                        <div class="step-chip-title">STEP 1</div>
+                                        <div class="step-chip-label">GAP BUILD</div>
+                                        <div class="step-chip-state">WAIT</div>
+                                    </div>
+                                    <div class="step-chip wait">
+                                        <div class="step-chip-title">STEP 2</div>
+                                        <div class="step-chip-label">CONFIRM + EMA</div>
+                                        <div class="step-chip-state">WAIT</div>
+                                    </div>
+                                    <div class="step-chip wait">
+                                        <div class="step-chip-title">STEP 3</div>
+                                        <div class="step-chip-label">BODY HOLD</div>
+                                        <div class="step-chip-state">WAIT</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="checklist-row"><span class="checklist-note">Loading live checklist...</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h3>Positions</h3>
+        <div>
+            <h4>Live Positions
+                <span class="tooltip" data-tooltip="Current MT5 account positions.">?</span>
+            </h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket</th>
+                        <th>Symbol</th>
+                        <th>Time</th>
+                        <th>Side</th>
+                        <th>Volume</th>
+                        <th>Entry</th>
+                        <th>S/L</th>
+                        <th>T/P</th>
+                        <th id="pnl-header">PnL</th>
+                    </tr>
+                </thead>
+                <tbody id="live-positions"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <h3>Live Logs
+            <span class="tooltip" data-tooltip="Real-time feed of engine actions, strategy signals, and broker responses.">?</span>
+        </h3>
+        <div id="logs"><div>Waiting for logs...</div></div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,267 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from contextlib import ExitStack
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+import MetaTrader5 as mt5
+
+from core.live_broker import LiveBroker
+from core.models import AppSettings, SignalAction, TickData
+from core.strategies.base import StrategyResult
+from services.demo_execution import SERVER, DemoExecution, fresh
+from services.us30_outcomes import Outcomes
+
+
+class ExecutionTests(unittest.TestCase):
+    def setUp(self):
+        stack = self.enterContext(ExitStack())
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.execution = DemoExecution("v", root / "decisions.db")
+        self.execution.key = "test"
+        self.execution.research = Outcomes("v", root / "research.db")
+        self.engine = Mock()
+        config = Path("config/saved_configs/US30.json").read_text()
+        self.engine.settings = AppSettings.model_validate_json(config)
+        params = self.engine.settings.strategy.params
+        self.engine._stop_event.is_set.return_value = False
+        self.engine.scheduler.is_allowed.return_value = True
+        self.engine.mt5_client.broker_time_offset = 7200
+        self.engine.mt5_client.get_tick.side_effect = lambda s: self.tick()
+        self.engine.live_broker = LiveBroker(self.engine.mt5_client, Mock())
+        self.engine.latest_live_candle_time = (
+            int(datetime.now(UTC).timestamp()) // 60 * 60
+        )
+        self.engine.latest_rates = [{"high": 99, "low": 90}]
+        self.engine.latest_ema_60d = 94
+        self.plan = {"side": "BUY", "lots": 0.10, "entry": 101, "sl": 80, "tp": 140}
+        self.signal = StrategyResult(SignalAction.BUY, "ready", {"plan": self.plan})
+
+        def mock(name, value):
+            return stack.enter_context(patch.object(mt5, name, return_value=value))
+
+        self.account = SimpleNamespace(
+            trade_allowed=True,
+            trade_expert=True,
+            trade_mode=mt5.ACCOUNT_TRADE_MODE_DEMO,
+            login=123,
+            server=SERVER,
+            currency="AUD",
+            balance=1000,
+        )
+        mock("account_info", self.account)
+        mock(
+            "terminal_info",
+            SimpleNamespace(
+                path=str(Path(params["terminal_path"]).parent),
+                connected=True,
+                trade_allowed=True,
+                tradeapi_disabled=False,
+            ),
+        )
+        self.info = SimpleNamespace(
+            volume_min=0.01,
+            volume_step=0.01,
+            volume_max=5,
+            point=0.1,
+            trade_tick_size=0.1,
+            trade_stops_level=0,
+            trade_mode=mt5.SYMBOL_TRADE_MODE_FULL,
+            filling_mode=1,
+        )
+        mock("symbol_info", self.info)
+        self.positions = mock("positions_get", ())
+        mock("orders_get", ())
+        self.deals = mock("history_deals_get", ())
+        mock("order_calc_profit", None).side_effect = lambda typ, s, v, entry, sl: (
+            (sl - entry) * v * 2
+        )
+        self.check = mock("order_check", SimpleNamespace(retcode=0))
+        self.send = mock(
+            "order_send",
+            SimpleNamespace(
+                retcode=mt5.TRADE_RETCODE_DONE,
+                order=321,
+                deal=322,
+                price=101,
+                volume=0.06,
+                comment="done",
+            ),
+        )
+        self.score = stack.enter_context(
+            patch(
+                "services.demo_execution.score_candidate",
+                return_value={"model": "jev", "probability": 0.5},
+            )
+        )
+
+    def tick(self):
+        return TickData(
+            symbol="US30", bid=100, ask=101, spread=1, timestamp=datetime.now(UTC)
+        )
+
+    def run_signal(self):
+        self.execution.consider(
+            self.engine, self.signal, datetime.now(UTC), self.tick()
+        )
+        return self.execution.report()["decisions"][0]
+
+    def test_approved_once_after_score_and_risk_checked(self):
+        row = self.run_signal()
+        self.run_signal()
+        self.score.assert_called_once()
+        self.send.assert_called_once()
+        self.assertEqual(row["state"], "filled")
+        self.assertEqual(row["result"]["deal"], 322)
+        self.assertEqual(row["request"]["volume"], 0.06)
+        self.assertLessEqual((101 + 2 - 80) * 2 * row["request"]["volume"], 3)
+        self.assertIn("sl", row["request"])
+        self.assertIn("tp", row["request"])
+
+    def test_rejected_score_measured_without_order(self):
+        self.score.return_value["probability"] = 0.49
+        self.assertEqual(self.run_signal()["state"], "skipped")
+        self.assertEqual(self.execution.research.report()["latest"][0]["score"], 0.49)
+        self.send.assert_not_called()
+
+    def test_account_change_after_score(self):
+        def switch(*args):
+            self.account.trade_mode = mt5.ACCOUNT_TRADE_MODE_REAL
+            return {"model": "jev", "probability": 1}
+
+        self.score.side_effect = switch
+        self.assertIn("demo", self.run_signal()["reason"])
+        self.send.assert_not_called()
+
+    def test_daily_loss_blocks(self):
+        self.deals.return_value = (
+            SimpleNamespace(
+                profit=-7,
+                commission=0,
+                swap=0,
+                fee=0,
+                type=mt5.DEAL_TYPE_BUY,
+                symbol="US30",
+                entry=mt5.DEAL_ENTRY_IN,
+            ),
+        )
+        self.assertIn("Daily", self.run_signal()["reason"])
+        self.send.assert_not_called()
+
+    def test_exposure_unknown_blocks(self):
+        self.positions.return_value = None
+        self.assertIn("exposure", self.run_signal()["reason"])
+        self.send.assert_not_called()
+
+    def test_unknown_send_never_resubmitted(self):
+        self.send.return_value = None
+        self.assertEqual(self.run_signal()["state"], "unknown")
+        self.run_signal()
+        self.send.assert_called_once()
+
+    def test_accepted_is_distinct_from_filled(self):
+        self.send.return_value.deal = 0
+        self.send.return_value.retcode = mt5.TRADE_RETCODE_PLACED
+        self.assertEqual(self.run_signal()["state"], "accepted")
+
+    def test_tick_validity(self):
+        tick = self.tick()
+        for age in (-7200, 6):
+            self.assertFalse(fresh(tick, tick.timestamp + timedelta(seconds=age)))
+        tick.bid = 0
+        self.assertFalse(fresh(tick, datetime.now(UTC)))
+
+    def test_settlement_uses_mt5_exit_and_fees(self):
+        row = self.run_signal()
+        entry = SimpleNamespace(
+            magic=308814,
+            comment=f"dee2j-{row['bar']}",
+            position_id=321,
+            entry=mt5.DEAL_ENTRY_IN,
+            profit=0,
+            commission=-0.02,
+            fee=0,
+            swap=0,
+        )
+        exit_deal = SimpleNamespace(
+            ticket=323,
+            magic=308814,
+            comment="tp",
+            entry=mt5.DEAL_ENTRY_OUT,
+            volume=0.06,
+            price=120,
+            time_msc=int(datetime.now(UTC).timestamp() * 1000) + 7200000,
+            reason=mt5.DEAL_REASON_TP,
+            profit=2.28,
+            commission=-0.02,
+            fee=0,
+            swap=0,
+        )
+        self.deals.return_value = (entry, exit_deal)
+        self.execution.reconcile(self.engine, [entry, exit_deal], True, True)
+        settled = self.execution.report()["decisions"][0]
+        self.assertEqual(settled["state"], "closed")
+        self.assertEqual(settled["exit_details"][0]["ticket"], 323)
+        self.assertEqual(settled["pnl"], 2.24)
+
+    def test_tick_history_records_first_touch_and_full_excursions(self):
+        outcomes = self.execution.research
+        start = datetime(2026, 12, 3, 15, tzinfo=UTC)
+        outcomes.track(
+            "v",
+            "DEE2",
+            1,
+            "BUY",
+            100,
+            90,
+            110,
+            start,
+            start + timedelta(hours=1),
+            score=0.6,
+        )
+        # Stop first, target later inside the same minute.
+        prices = [99, 89, 111] + [100] * 88
+        ticks = [
+            {
+                "time_msc": round(start.timestamp() * 1000) + 7200000 + i * 10000,
+                "bid": px,
+                "ask": px + 1,
+            }
+            for i, px in enumerate(prices)
+        ]
+        with patch.object(mt5, "copy_ticks_range", return_value=ticks):
+            outcomes.settle(7200, start + timedelta(minutes=16))
+        report = outcomes.report()
+        row = report["latest"][0]
+        self.assertEqual((row["outcome"], row["mfe"], row["mae"]), ("stop", 11, 11))
+        self.assertEqual(report["baseline_points"], -11)
+        self.assertEqual(report["jev_points"], -11)
+
+    def test_ui_test_once_with_schedule_closed_and_no_jev(self):
+        self.engine.scheduler.is_allowed.return_value = False
+        bar = self.execution.queue_test("one-click")
+        self.assertEqual(self.execution.queue_test("one-click"), bar)
+        with self.assertRaises(RuntimeError):
+            self.execution.queue_test("other-click")
+        self.execution.process_test(self.engine, datetime.now(UTC), self.tick())
+        self.execution.process_test(self.engine, datetime.now(UTC), self.tick())
+        self.send.assert_called_once()
+        self.score.assert_not_called()
+        request = self.send.call_args.args[0]
+        self.assertEqual(request["volume"], 0.01)
+        self.assertEqual(request["comment"], "ui-test-1")
+        self.assertLess(request["sl"], request["price"])
+        self.assertGreater(request["tp"], request["price"])
+        self.assertEqual(self.execution.report()["dashboard_test"]["state"], "filled")
+        self.assertFalse(self.execution.report()["decisions"])
+
+    def test_ui_test_rejects_real_account(self):
+        self.account.trade_mode = mt5.ACCOUNT_TRADE_MODE_REAL
+        self.execution.queue_test("one-click")
+        self.execution.process_test(self.engine, datetime.now(UTC), self.tick())
+        self.send.assert_not_called()
+        self.assertEqual(self.execution.report()["dashboard_test"]["state"], "skipped")

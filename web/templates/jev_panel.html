@@ -1,0 +1,25 @@
+<link rel="stylesheet" href="/static/jev.css">
+<section id="jev-insights" aria-labelledby="jev-heading">
+  <div class="jev-top"><h2 id="jev-heading">US30 broker orders</h2><span id="jev-status" role="status">Connecting...</span></div>
+  <p>DEE2 must confirm the gap and hold. Jev scores the proposed trade. A score of 50% or higher qualifies for the final MT5 quote and risk checks.</p>
+  <section aria-labelledby="test-heading">
+    <h3 id="test-heading">Demo execution test</h3>
+    <p>Buy the broker minimum on US30 with a protective stop, then close the test position immediately. Both fills appear in Live Logs.</p>
+    <button type="button" id="jev-test" disabled>Run demo order test</button>
+    <p id="jev-test-result" role="status"></p>
+  </section>
+  <label for="jev-selection">Inspect a decision</label>
+  <select id="jev-selection"><option>Latest decision</option></select>
+  <div class="jev-columns">
+    <article><h3>Strategy</h3><strong id="jev-rule">Waiting for DEE2</strong><p id="jev-levels"></p></article>
+    <article><h3>Jev decision</h3><strong id="jev-score">&mdash;</strong><p id="jev-score-detail"></p></article>
+    <article><h3>OANDA demo</h3><strong id="jev-outcome">Waiting for a broker order</strong><p id="jev-result"></p></article>
+  </div>
+  <details><summary>Decision inputs and broker response</summary><pre id="jev-record"></pre></details>
+  <details><summary>Forward strategy comparison</summary>
+    <p id="jev-comparison"></p><p id="jev-opening"></p>
+    <p>Each setup uses the executable bid or ask for its exit. Measurements end at the first stop, target, session close, or 15 minutes. Favorable and adverse excursions cover the full 15 minutes.</p>
+    <details><summary>Recent measurements in index points</summary><pre id="jev-measurements"></pre></details>
+  </details>
+</section>
+<script defer src="/static/jev.js"></script>

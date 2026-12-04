@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Strategy Guide - MT5 Web Trader</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #030712;
+            --surface: #0f172a;
+            --card: #101827;
+            --border: #1f2937;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-strong: #0ea5e9;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+            margin: 0;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        a { color: var(--accent); }
+        header {
+            max-width: 980px;
+            margin: 0 auto 1.5rem;
+            padding: 1.25rem 1.5rem;
+            border-radius: 16px;
+            background: linear-gradient(120deg, #0f172a, #1d3a61);
+            border: 1px solid var(--border);
+            box-shadow: 0 16px 35px rgba(2, 6, 23, 0.6);
+        }
+        header h1 {
+            margin: 0 0 0.4rem;
+            font-size: 1.7rem;
+        }
+        header p { margin: 0; color: var(--muted); }
+        main {
+            max-width: 980px;
+            margin: 0 auto;
+            display: grid;
+            gap: 1.25rem;
+        }
+        section {
+            background: var(--card);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 1.4rem 1.6rem;
+            box-shadow: 0 14px 30px rgba(2, 6, 23, 0.6);
+        }
+        h2 {
+            margin: 0 0 0.85rem;
+            color: var(--accent);
+            font-size: 1.15rem;
+        }
+        h3 {
+            margin: 1rem 0 0.5rem;
+            font-size: 1rem;
+            color: var(--text);
+        }
+        p { margin: 0 0 0.75rem; color: var(--muted); line-height: 1.6; }
+        ul, ol { margin: 0; padding-left: 1.1rem; color: var(--muted); }
+        li { margin-bottom: 0.45rem; }
+        code {
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+            font-size: 0.9em;
+            color: var(--accent);
+        }
+        .pill {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #0b1221;
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-left: 0.4rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>US30 trend indicator</h1>
+        <p>The locked DEE2 monitor calculates EMA(14) directly from closed OANDA MT5 M5 bars and aligns it to each closed M1 signal candle.</p>
+        <h2>Legacy DEE strategy guide</h2>
+        <p>Plain language overview of the gated state machine. Times are UTC.</p>
+        <p><a href="/">Back to dashboard</a> | <a href="/offline">Data snapshots</a> | <a href="/settings">Open settings</a></p>
+    </header>
+
+    <main>
+        <section>
+            <h2>How the state machine runs</h2>
+            <p>DEE runs as a deterministic gated state machine. It will not start candle checks
+                unless the scheduler is open and a valid trend direction is locked. Each step
+                exposes its inputs and pass/fail results in the DEE Checklist panel.</p>
+            <ol>
+                <li><strong>WAIT_SCHEDULER:</strong> block everything until scheduler is open.</li>
+                <li><strong>WAIT_TREND:</strong> compute EMA/SMA trend rules and lock LONG or SHORT.</li>
+                <li><strong>WAIT_LONG_CANDLE:</strong> scan for a long candle using the baseline median.</li>
+                <li><strong>WAIT_CONFIRMATION:</strong> wait for confirmation candles.</li>
+                <li><strong>READY_TO_TRADE:</strong> compute entry, SL, TP, and lots.</li>
+                <li><strong>TRADE_PLACED:</strong> waiting for the open position to close.</li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Step 1: Scheduler gate</h2>
+            <p>If the scheduler is closed, DEE stays in <code>WAIT_SCHEDULER</code> and returns
+                HOLD without evaluating trend or candles.</p>
+        </section>
+
+        <section>
+            <h2>Step 2: Trend agreement gate</h2>
+            <p>Trend is computed on closed candles only, using two simple rules:</p>
+            <ul>
+                <li><code>EMA60</code> (from the CSV feed if available, otherwise computed).</li>
+                <li>Short-term <code>EMA</code> and <code>SMA</code> comparison (optional).</li>
+            </ul>
+            <p><strong>LONG trend valid</strong> only if:</p>
+            <ul>
+                <li>Close &gt;= EMA60</li>
+                <li>EMA short &gt;= SMA short</li>
+            </ul>
+            <p><strong>SHORT trend valid</strong> only if:</p>
+            <ul>
+                <li>Close &lt; EMA60</li>
+                <li>EMA short &lt; SMA short</li>
+            </ul>
+            <p>The trade direction is set only when these two signals agree. If neither is valid,
+                DEE stays in <code>WAIT_TREND</code>. Direction is recalculated on every evaluation
+                (no memory lock), so if the agreement breaks, DEE stops candle evaluation and re-checks.</p>
+            <p>If <code>use_short_trend_filters</code> is disabled, DEE uses only EMA60 (close vs EMA60)
+                for the trend gate.</p>
+        </section>
+
+        <section>
+            <h2>Step 3: Candle capture and confirmation</h2>
+            <h3>Baseline</h3>
+            <p>DEE uses the last <code>number_of_check_candles</code> closed candles (excluding the
+                candidate) and computes the median range in points. It logs median, mean, and stdev,
+                but the median drives decisions.</p>
+            <p><code>baseline_used = max(median * long_candle_multiplier, min_long_candle_points)</code></p>
+
+            <h3>Long candle detection</h3>
+            <p>The latest closed candle is the candidate. It must satisfy:</p>
+            <ul>
+                <li>Range &gt;= <code>baseline_used</code></li>
+                <li>Direction agrees with locked trend</li>
+                <li>Body ratio &gt;= <code>min_body_ratio</code></li>
+            </ul>
+            <p>If it fails, the wait counter increments and DEE keeps waiting for a valid long candle
+                while the trend agreement remains true.</p>
+
+            <h3>Confirmation candles</h3>
+            <p>After a long candle is found, DEE waits for
+                <code>number_of_confirmation_candles</code> candles. The behavior depends on
+                <code>confirmation_mode</code>:</p>
+            <ul>
+                <li><strong>opposite_weaker (default):</strong> confirmation must be in the opposite
+                    direction of the long candle and its range must be
+                    &lt;= <code>percentage_of_long_config</code> * long candle range.</li>
+                <li><strong>same_direction:</strong> confirmation must match the trend direction.</li>
+            </ul>
+            <p>If any confirmation candle fails the mode rules, DEE resets the long candle and starts
+                looking for a new long candle.</p>
+        </section>
+
+        <section>
+            <h2>Step 4: Trade placement</h2>
+            <p>Once confirmed, DEE computes entry, SL, and TP before sending the trade:</p>
+            <ul>
+                <li><strong>Entry:</strong> current tick price (ask for long, bid for short).</li>
+                <li><strong>SL:</strong> long candle low/high plus <code>sl_buffer_points</code>.</li>
+                <li><strong>Min/Max:</strong> clamp to <code>min_sl_points</code> and abort if
+                    <code>max_sl_points</code> is exceeded.</li>
+                <li><strong>TP:</strong> exactly 2R (<code>tp_r_multiple</code>).</li>
+            </ul>
+            <p>If <code>sl_risk_ratio_enabled</code> is true, SL is first calculated normally
+                (buffer + min/max). Then the final SL distance is scaled by
+                <code>sl_risk_ratio</code> (0.1 to 1.0). TP and lot sizing remain based on the
+                unscaled SL distance.</p>
+            <p>The trade is blocked if tick prices are invalid or SL is too large.</p>
+        </section>
+
+        <section>
+            <h2>DEE2 dynamic SL modes</h2>
+            <p>DEE2 supports two dynamic SL sub-modes when <code>use_dynamic_sl_distance</code> is enabled:</p>
+            <ul>
+                <li><code>dynamic_sl_mode = confirmation_shadow</code>: BUY SL uses confirmation low, SELL SL uses confirmation high.</li>
+                <li><code>dynamic_sl_mode = gap_percent</code>: SL distance = detected gap * (<code>dynamic_sl_gap_percent</code> / 100). Default is 55.</li>
+            </ul>
+            <p>When dynamic SL is enabled, TP target USD uses:
+                <code>sl_target_usd * (1 + tp_percent_more_when_sl_dynamic)</code>.</p>
+            <p>In <code>gap_percent</code> mode, TP distance is:
+                <code>sl_distance * (1 + tp_percent_more_when_sl_dynamic)</code>.</p>
+        </section>
+
+        <section>
+            <h2>Checklist panel (what you see on the UI)</h2>
+            <p>The DEE Checklist panel shows:</p>
+            <ul>
+                <li>Current state and locked direction.</li>
+                <li>Each trend sub-condition with values and PASS/FAIL.</li>
+                <li>Baseline ranges, median, mean, stdev, and baseline_used.</li>
+                <li>Long candle stats and first failing reason.</li>
+                <li>Confirmation progress and decision notes.</li>
+                <li>Trade parameters (entry, SL, TP, points) before entry.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Config reference (defaults)</h2>
+            <h3>Trend gate</h3>
+            <ul>
+                <li><code>ema_long</code> = 60</li>
+                <li><code>ema_short</code> = 20</li>
+                <li><code>sma_short</code> = 20</li>
+                <li><code>use_short_trend_filters</code> = true</li>
+                <li><code>block_entries_above_ema_long</code> = false</li>
+            </ul>
+            <h3>Long candle</h3>
+            <ul>
+                <li><code>number_of_check_candles</code> = 5</li>
+                <li><code>long_candle_multiplier</code> = 2.0</li>
+                <li><code>min_long_candle_points</code> = 60</li>
+                <li><code>min_body_ratio</code> = 0.55</li>
+            </ul>
+            <h3>Confirmation</h3>
+            <ul>
+                <li><code>number_of_confirmation_candles</code> = 1</li>
+                <li><code>confirmation_mode</code> = opposite_weaker</li>
+                <li><code>percentage_of_long_config</code> = 0.5</li>
+            </ul>
+            <h3>Trade</h3>
+            <ul>
+                <li><code>sl_buffer_points</code> = 20</li>
+                <li><code>min_sl_points</code> = 80</li>
+                <li><code>max_sl_points</code> = 250</li>
+                <li><code>tp_r_multiple</code> = 2.0</li>
+                <li><code>sl_risk_ratio_enabled</code> = false</li>
+                <li><code>sl_risk_ratio</code> = 1.0</li>
+            </ul>
+            <h3>Sizing</h3>
+            <ul>
+                <li><code>risk_pct</code> = 0.003</li>
+                <li><code>commission_per_lot_usd</code> = 5.0</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Where to change settings</h2>
+            <p>Most settings are editable on the <a href="/settings">Settings</a> page. Advanced
+                fields can be set in <code>config/default_settings.json</code> under
+                <code>strategy.params</code>.</p>
+            <p class="pill">Current symbol: {{ settings.symbol }}</p>
+            <p class="pill">Strategy: {{ settings.strategy.name.value }}</p>
+        </section>
+
+        <section>
+            <h2>Offline replay</h2>
+            <p>Use <a href="/offline">Data snapshots</a> to download historical bars from MT5 and replay
+                the strategy offline at high speed. The replay uses the current settings.</p>
+            <ul>
+                <li>Snapshots are stored locally under <code>snapshots/</code>.</li>
+                <li>Replay progress shows bar-by-bar evaluation and trade results.</li>
+                <li>If TP and SL are both touched in the same candle, the replay assumes SL.</li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>

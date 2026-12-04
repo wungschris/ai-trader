@@ -1,0 +1,9 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.23.0
+MetaTrader5>=5.0.45
+jinja2>=3.1.0
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+aiofiles>=23.0.0
+python-multipart>=0.0.7
+tzdata>=2024.1

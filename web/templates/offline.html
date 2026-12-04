@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Offline Replay - MT5 Web Trader</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #030712;
+            --surface: #101827;
+            --border: #1f2937;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-strong: #0ea5e9;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+            margin: 0;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        a { color: var(--accent); }
+        header {
+            max-width: 1100px;
+            margin: 0 auto 1.5rem;
+            padding: 1.25rem 1.5rem;
+            border-radius: 16px;
+            background: linear-gradient(120deg, #0f172a, #1d3a61);
+            border: 1px solid var(--border);
+            box-shadow: 0 16px 35px rgba(2, 6, 23, 0.6);
+        }
+        header h1 { margin: 0 0 0.35rem; }
+        header p { margin: 0; color: var(--muted); }
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            gap: 1.25rem;
+        }
+        section {
+            background: var(--surface);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 1.4rem 1.6rem;
+            box-shadow: 0 14px 30px rgba(2, 6, 23, 0.6);
+        }
+        h2 { margin: 0 0 0.85rem; color: var(--accent); font-size: 1.15rem; }
+        .grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        label span { font-weight: 600; color: var(--text); }
+        input[type="text"],
+        input[type="number"],
+        input[type="datetime-local"],
+        select {
+            width: 100%;
+            padding: 0.65rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #0b1221;
+            color: var(--text);
+        }
+        button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #020617;
+            border: none;
+            padding: 0.7rem 1.6rem;
+            border-radius: 999px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 18px 35px rgba(14, 165, 233, 0.4);
+        }
+        button.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            box-shadow: none;
+        }
+        .note { color: var(--muted); font-size: 0.85rem; }
+        .status {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+        .progress {
+            margin-top: 0.6rem;
+            background: #0b1221;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+            height: 12px;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #22d3ee);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        th, td {
+            padding: 0.45rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            text-align: left;
+        }
+        th {
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+        .pnl-pos { color: var(--success); }
+        .pnl-neg { color: var(--danger); }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            align-items: center;
+        }
+    </style>
+    <script>
+        window.OFFLINE_STATE = {
+            symbol: "{{ settings.symbol }}"
+        };
+    </script>
+    <script defer src="/static/offline.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Offline Replay</h1>
+        <p>Download MT5 data snapshots (UTC), then replay strategy logic offline.</p>
+        <p><a href="/">Back to dashboard</a> | <a href="/settings">Settings</a> | <a href="/readme">Strategy guide</a></p>
+    </header>
+
+    <main>
+        <section>
+            <h2>Data snapshot downloader</h2>
+            <div class="grid">
+                <div class="field">
+                    <label><span>Symbol</span></label>
+                    <input type="text" id="snapshot-symbol" value="{{ settings.symbol }}" />
+                </div>
+                <div class="field">
+                    <label><span>Timeframe</span></label>
+                    <select id="snapshot-timeframe">
+                        {% for item in ['M1','M5','M15','M30','H1','H4','D1'] %}
+                            <option value="{{ item }}">{{ item }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label><span>Start (UTC)</span></label>
+                    <input type="datetime-local" id="snapshot-start" />
+                </div>
+                <div class="field">
+                    <label><span>End (UTC)</span></label>
+                    <input type="datetime-local" id="snapshot-end" />
+                </div>
+            </div>
+            <div class="toolbar" style="margin-top: 1rem;">
+                <button type="button" id="snapshot-download">Download snapshot</button>
+                <span class="note" id="snapshot-message"></span>
+            </div>
+        </section>
+
+        <section>
+            <h2>Offline replay</h2>
+            <div class="grid">
+                <div class="field">
+                    <label><span>Snapshot</span></label>
+                    <select id="snapshot-select"></select>
+                </div>
+                <div class="field">
+                    <label><span>Speed (bars/sec)</span></label>
+                    <input type="number" id="replay-speed" value="200" min="1" />
+                </div>
+                <div class="field">
+                    <label><span>Starting balance (USD)</span></label>
+                    <input type="number" id="replay-balance" value="10000" min="0" step="0.01" />
+                </div>
+            </div>
+            <div class="toolbar" style="margin-top: 1rem;">
+                <button type="button" id="replay-start">Play</button>
+                <button type="button" id="replay-stop" class="secondary">Stop</button>
+                <span class="note" id="replay-message">Idle</span>
+            </div>
+            <p class="note">Assumption: if TP and SL are both touched in the same candle, the replay counts it as SL. PnL includes commission per lot from settings.</p>
+            <div class="status" id="replay-status"></div>
+            <div class="progress">
+                <div class="progress-bar" id="replay-progress"></div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Replay summary</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Trades</th>
+                        <th>Wins</th>
+                        <th>Losses</th>
+                        <th>Win rate</th>
+                        <th>Net PnL</th>
+                        <th>Avg win</th>
+                        <th>Avg loss</th>
+                        <th>Balance start</th>
+                        <th>Balance end</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-table"></tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Replay trades</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Open time</th>
+                        <th>Symbol</th>
+                        <th>Ticket</th>
+                        <th>Side</th>
+                        <th>Volume</th>
+                        <th>Entry</th>
+                        <th>S/L</th>
+                        <th>T/P</th>
+                        <th>Close time</th>
+                        <th>Close</th>
+                        <th>PnL</th>
+                        <th>PnL %</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-table"></tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>
