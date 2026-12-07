@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="/static/jev.css">
 <section id="jev-insights" aria-labelledby="jev-heading">
   <div class="jev-top"><h2 id="jev-heading">US30 broker orders</h2><span id="jev-status" role="status">Connecting...</span></div>
-  <p>Gap Chase must arm (gap, weak counter-move, live trigger). The plan is then scored by Jev and by the local model trained on settled outcomes. The blended score must reach the threshold before the final MT5 quote and risk checks: at most 0.3% of the balance at risk, and a target no further than twice the stop distance.</p>
+  <p>Gap Chase must arm (a run of same-colour candles, a small opposite pullback, live trigger as the run resumes). The plan is then scored by Jev and by the local model trained on settled outcomes. The blended score must reach the threshold before the final MT5 quote and risk checks: at most 0.3% of the balance at risk, and a target no further than twice the stop distance.</p>
   <section aria-labelledby="test-heading">
     <h3 id="test-heading">Demo execution test</h3>
     <p>Buy the broker minimum on US30 with a protective stop, then close the test position immediately. Both fills appear in Live Logs.</p>
@@ -29,9 +29,9 @@
     <details><summary>Replay summary and recent replay trades</summary><pre id="jev-replay-detail"></pre></details>
     <details><summary>Local model weights</summary><pre id="jev-model-detail"></pre></details>
   </section>
-  <details><summary>Forward strategy comparison</summary>
-    <p id="jev-comparison"></p><p id="jev-opening"></p>
-    <p>Each setup uses the executable bid or ask for its exit. The separate two-candle comparison uses a spread cap of one-third of its stop distance. Measurements follow the price until it reaches the stop or target, or the financing safeguard takes effect. Settled strategy measurements become local model samples.</p>
+  <details><summary>Forward measurements of scored setups</summary>
+    <p id="jev-comparison"></p>
+    <p>Each scored setup is followed on executable quotes until it reaches the stop, the target or the financing safeguard. Settled measurements become local model samples.</p>
     <details><summary>Recent measurements in index points</summary><pre id="jev-measurements"></pre></details>
   </details>
 </section>

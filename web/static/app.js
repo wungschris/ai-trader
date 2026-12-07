@@ -6,24 +6,17 @@
     const askEl = document.getElementById("tick-ask");
     const spreadEl = document.getElementById("tick-spread");
     const spreadIndexEl = document.getElementById("tick-spread-index");
-    const emaEl = document.getElementById("ema-60");
     const ratesTimeframeEl = document.getElementById("rates-timeframe");
     const ratesLookbackEl = document.getElementById("rates-lookback");
-    const ratesTrendWindowEl = document.getElementById("rates-trend-window");
-    const ratesEmaSeriesEl = document.getElementById("rates-ema-series");
     const ratesTrendEl = document.getElementById("rates-trend");
     const ratesCountEl = document.getElementById("rates-count");
     const ratesLastTimeEl = document.getElementById("rates-last-time");
-    const emaSeriesWarningEl = document.getElementById("ema-series-warning");
     const ratesChart = document.getElementById("rates-chart");
     const zoomInBtn = document.getElementById("chart-zoom-in");
     const zoomOutBtn = document.getElementById("chart-zoom-out");
     const fitBtn = document.getElementById("chart-fit");
     const condTrendLongEl = document.getElementById("cond-trend-long");
     const condTrendShortEl = document.getElementById("cond-trend-short");
-    const condEma60LongEl = document.getElementById("cond-ema60-long");
-    const condEma60ShortEl = document.getElementById("cond-ema60-short");
-    const condAgreeEl = document.getElementById("cond-agree");
     const condSpreadOkEl = document.getElementById("cond-spread-ok");
     const maxSpreadEl = document.getElementById("max-spread");
     const planActionEl = document.getElementById("plan-action");
@@ -90,11 +83,11 @@
 
     function getChartPatternMarkers(checklist) {
         const pattern = checklist?.pattern || {};
-        if (checklist?.strategy === "gapchase") {
+        {
             const armed = pattern.phase === "armed";
             return {
-                gap: toIndexSet(pattern.gap_indices),
-                reference: toIndexSet(pattern.confirm_indices),
+                gap: toIndexSet(pattern.trend_indices),
+                reference: toIndexSet(pattern.pullback_indices),
                 levels: armed ? {
                     trigger: pattern.trigger_level,
                     stop: pattern.stop_level,
@@ -104,18 +97,7 @@
                 side: armed ? pattern.side : null
             };
         }
-        const confirmation = pattern.confirmation_analysis || {};
-        const gapProgress = pattern.gap_progress || {};
-        const gapIndices = confirmation.gap_indices?.length ? confirmation.gap_indices : gapProgress.indices;
-        const referenceIndices = confirmation.reference_indices?.length
-            ? confirmation.reference_indices
-            : gapProgress.reference_indices;
-        return {
-            gap: toIndexSet(gapIndices),
-            reference: toIndexSet(referenceIndices),
-            levels: {},
-            side: null
-        };
+        return { gap: new Set(), reference: new Set(), levels: {}, side: null };
     }
 
     function applyZoom(factor, anchorRatio = 0.5) {
@@ -219,7 +201,6 @@
         const limit = maxSpreadLimit * tickSize;
         maxSpreadEl.textContent = limit > 0 ? limit.toFixed(2) : "--";
         condSpreadOkEl.checked = Boolean(valid && age <= 5000 && limit > 0 && tick.spread <= limit + 1e-9);
-        if (emaEl) emaEl.textContent = tick?.ema_60d != null ? Number(tick.ema_60d).toFixed(5) : "--";
         quoteTime.textContent = valid ? new Date(tick.timestamp).toLocaleTimeString() : "Waiting for a quote";
         if (valid && age > 5000) quoteTime.textContent += " (stale)";
     }
@@ -333,14 +314,6 @@
             if (bar.low < min) min = bar.low;
             if (bar.high > max) max = bar.high;
         });
-        [visibleEma, visibleSma].forEach((series) => {
-            if (!series || !series.length) return;
-            series.forEach((value) => {
-                if (value == null) return;
-                if (value < min) min = value;
-                if (value > max) max = value;
-            });
-        });
         const levelSet = getChartPatternMarkers(checklist).levels || {};
         Object.values(levelSet).forEach((value) => {
             const num = Number(value);
@@ -430,7 +403,7 @@
                 drawMarkerTag("G", xCenter, yHigh - 18, "#22d3ee");
             }
             if (hasReferenceMarker) {
-                drawMarkerTag(checklist?.strategy === "gapchase" ? "C" : "R", xCenter, yLow + 4, "#f59e0b");
+                drawMarkerTag("C", xCenter, yLow + 4, "#f59e0b");
             }
         });
 
@@ -454,8 +427,6 @@
             ctx.stroke();
         }
 
-        drawLine(visibleSma, "#fbbf24");
-        drawLine(visibleEma, "#38bdf8");
 
         function drawLevel(value, color, label) {
             const num = Number(value);
@@ -552,259 +523,10 @@
         return String(message || "").replace(/\bEMA60\b/g, "EMA");
     }
 
-    function renderLegacyChecklist(checklist) {
-            if (!checklistEl) return;
-            function renderStepTrackerOnly(note) {
-                checklistEl.innerHTML =
-                    `<div class="checklist-section">` +
-                    `<h5>STEP TRACKER</h5>` +
-                    `<div class="step-summary-grid">` +
-                    `<div class="step-chip wait"><div class="step-chip-title">STEP 1</div><div class="step-chip-label">GAP BUILD</div><div class="step-chip-state">WAIT</div></div>` +
-                    `<div class="step-chip wait"><div class="step-chip-title">STEP 2</div><div class="step-chip-label">CONFIRM + EMA</div><div class="step-chip-state">WAIT</div></div>` +
-                    `<div class="step-chip wait"><div class="step-chip-title">STEP 3</div><div class="step-chip-label">BODY HOLD</div><div class="step-chip-state">WAIT</div></div>` +
-                    `</div>` +
-                    `</div>` +
-                    `<div class="checklist-row"><span class="checklist-note">${note}</span></div>`;
-            }
-        if (!checklist) {
-            renderStepTrackerOnly("No checklist data yet. Waiting for /api/rates...");
-            return;
-        }
-
-        function row(label, value, pass) {
-            const status = pass == null ? "" : (pass ? "PASS" : "FAIL");
-            const statusClass = pass == null ? "" : (pass ? "checklist-pass" : "checklist-fail");
-            return `<div class="checklist-row">` +
-                `<span>${label}</span>` +
-                `<span class="value ${statusClass}">${value}${status ? ` (${status})` : ""}</span>` +
-                `</div>`;
-        }
-
-        function section(title, rows) {
-            return `<div class="checklist-section">` +
-                `<h5>${title}</h5>` +
-                rows.join("") +
-                `</div>`;
-        }
-
-        function stepChip(step, label, state) {
-            const normalized = (state || "WAIT").toUpperCase();
-            const cls = normalized === "PASS" ? "pass" : (normalized === "FAIL" ? "fail" : "wait");
-            return `<div class="step-chip ${cls}">` +
-                `<div class="step-chip-title">${step}</div>` +
-                `<div class="step-chip-label">${label}</div>` +
-                `<div class="step-chip-state">${normalized}</div>` +
-                `</div>`;
-        }
-
-        function formatRangeList(ranges) {
-            if (!Array.isArray(ranges) || !ranges.length) return "--";
-            return ranges
-                .map((entry) => {
-                    if (!Array.isArray(entry) || entry.length < 2) return "--";
-                    return `[${formatNumber(entry[0])} -> ${formatNumber(entry[1])}]`;
-                })
-                .join(" ");
-        }
-
-        function gapOverlapModeLabel(mode) {
-            if (mode === "body_plus_directional_shadow") return "Body + directional shadow";
-            if (mode === "body_only") return "Body only";
-            return mode || "--";
-        }
-
-        function gapThresholdModeLabel(mode) {
-            if (mode === "relative") return "Relative";
-            if (mode === "absolute") return "Absolute";
-            return mode || "--";
-        }
-
-        function referenceReasonLabel(reason) {
-            const labels = {
-                "": "--",
-                reference_ready: "Reference gap ready",
-                reference_not_enough_candles: "Not enough candles before gap window",
-                reference_not_enough_composition_candles: "Reference needs more gap candles",
-                reference_gap_not_ready: "Reference gap not ready",
-                ema_missing_reference: "EMA missing for reference candle(s)",
-            };
-            return labels[reason] || reason || "--";
-        }
-
-        function confirmationReasonLabel(reason) {
-            const labels = {
-                init: "Waiting for confirmation analysis",
-                not_enough_candles: "Need at least 2 closed candles",
-                confirmation_flat: "Latest closed candle is flat",
-                ema_missing_confirmation: "EMA missing for confirmation candle",
-                ema_missing_gap: "EMA missing for gap candle(s)",
-                ema_missing_reference: "EMA missing for reference candle(s)",
-                confirmation_not_above_ema: "Down confirmation closed below EMA",
-                confirmation_not_below_ema: "Up confirmation closed above EMA",
-                gap_not_ready: "Waiting for a valid pre-confirmation gap",
-                gap_not_enough_composition_candles: "Need more candles in the gap composition",
-                gap_below_threshold: "Absolute gap is below threshold",
-                reference_not_enough_candles: "Need more candles before the gap window",
-                reference_not_enough_composition_candles: "Need more candles in the reference gap composition",
-                reference_gap_not_ready: "Reference gap before gap window is not ready",
-                gap_below_relative_threshold: "Gap is below dynamic relative threshold",
-                retention_below_min: "Confirmation body+spike removed too much gap",
-                candidate_ready: "Confirmation passed",
-            };
-            return labels[reason] || reason || "--";
-        }
-
-        const sections = [];
-        const trend = checklist.trend || {};
-        const pattern = checklist.pattern || {};
-        const gapProgress = pattern.gap_progress || {};
-        const confirmation = pattern.confirmation_analysis || {};
-        const step1Pass = gapProgress.threshold_pass === true;
-        const step2Pass = pattern.candidate_found === true || confirmation.reason === "candidate_ready";
-        const step2Fail = confirmation.reason === "retention_below_min"
-            || confirmation.reason === "confirmation_not_above_ema"
-            || confirmation.reason === "confirmation_not_below_ema"
-            || confirmation.reason === "ema_missing_confirmation"
-            || confirmation.reason === "ema_missing_gap";
-        const step2State = step2Pass ? "PASS" : (step2Fail ? "FAIL" : "WAIT");
-        const holdTarget = Number(pattern.post_confirmation_hold_seconds);
-        const holdElapsed = Number(pattern.hold_elapsed_seconds);
-        const holdReady = Number.isFinite(holdTarget) && Number.isFinite(holdElapsed)
-            ? holdElapsed >= holdTarget
-            : null;
-        const step3State = holdReady == null ? "WAIT" : (holdReady ? "PASS" : "WAIT");
-        const stepSummary = `<div class="checklist-section">` +
-            `<h5>STEP TRACKER</h5>` +
-            `<div class="step-summary-grid">` +
-            stepChip("STEP 1", "GAP BUILD", step1Pass ? "PASS" : "WAIT") +
-            stepChip("STEP 2", "CONFIRM + EMA", step2State) +
-            stepChip("STEP 3", "BODY HOLD", step3State) +
-            `</div>` +
-            `</div>`;
-        sections.push(stepSummary);
-        sections.push(section("Overview", [
-            row("Engine state", checklist.state || "--"),
-            row("Direction lock", checklist.locked_direction || "NONE"),
-            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true)
-        ]));
-
-        if (Object.keys(pattern).length) {
-            sections.push(section("STEP 1: GAP BUILD", [
-                row("N limit", pattern.n ?? "--"),
-                row("Direction tracked", gapProgress.direction || "--"),
-                row("Side tracked", gapProgress.side || "--"),
-                row("Gap candles", `${gapProgress.candle_count ?? 0} / ${pattern.n ?? "--"}`),
-                row("Minimum gap candles", gapProgress.minimum_gap_candles ?? pattern.minimum_gap_candles ?? "--"),
-                row("Gap indices", (gapProgress.indices || []).join(", ") || "--"),
-                row("Body sizes", (gapProgress.body_sizes || []).map((value) => formatNumber(value)).join(" + ") || "--"),
-                row("Current gap (raw)", formatNumber(gapProgress.raw_gap)),
-                row("Current gap (absolute)", formatNumber(gapProgress.absolute_gap)),
-                row("Gap anchor index", gapProgress.gap_anchor_index ?? "--"),
-                row("Gap anchor price", formatPrice(gapProgress.gap_anchor_price)),
-                row("Threshold mode", gapThresholdModeLabel(gapProgress.gap_threshold_mode || pattern.gap_threshold_mode)),
-                row("Required gap", formatNumber(gapProgress.required_gap_threshold ?? pattern.required_gap_threshold)),
-                row("Gap overlap mode", gapOverlapModeLabel(gapProgress.gap_overlap_mode || pattern.gap_overlap_mode)),
-                row("Overlap removed", formatNumber(gapProgress.overlap_removed)),
-                row("Shadow overlap removed", formatNumber(gapProgress.shadow_overlap_removed)),
-                row("Absolute threshold", formatNumber(gapProgress.gap_threshold ?? pattern.gap_threshold)),
-                row("Relative multiplier X", formatNumber(gapProgress.gap_relative_multiplier ?? pattern.gap_relative_multiplier)),
-                row("Reference candles Y", gapProgress.gap_relative_reference_candles ?? pattern.gap_relative_reference_candles ?? "--"),
-                row("Minimum reference candles", gapProgress.minimum_reference_gap_candles ?? pattern.minimum_reference_gap_candles ?? "--"),
-                row("Reference status", referenceReasonLabel(gapProgress.reference_reason)),
-                row("Reference gap", formatNumber(gapProgress.reference_absolute_gap)),
-                row("Threshold pass", gapProgress.threshold_pass ? "Yes" : "No", gapProgress.threshold_pass === true),
-                row("Merged ranges", formatRangeList(gapProgress.merged_ranges)),
-                row("Reference merged ranges", formatRangeList(gapProgress.reference_merged_ranges)),
-                row("Gap note", emaMessage(gapProgress.note) || "--")
-            ]));
-        }
-
-        if (Object.keys(confirmation).length) {
-            const emaQualityPass = confirmation.reason === "confirmation_not_above_ema" || confirmation.reason === "confirmation_not_below_ema"
-                ? false
-                : (confirmation.reason ? true : null);
-            sections.push(section("STEP 2: CONFIRMATION + EMA QUALITY", [
-                row("Status", confirmationReasonLabel(confirmation.reason)),
-                row("EMA quality pass", emaQualityPass == null ? "--" : (emaQualityPass ? "Yes" : "No"), emaQualityPass),
-                row("Confirmation time", formatTime(confirmation.confirmation_time)),
-                row("Confirmation direction", confirmation.confirmation_direction || "--"),
-                row("Confirmation body", formatNumber(confirmation.confirmation_body_size)),
-                row("Expected gap direction", confirmation.expected_gap_direction || "--"),
-                row("Candidate side", confirmation.side || "--"),
-                row("Gap candles used", `${confirmation.gap_count ?? 0} / ${confirmation.n_limit ?? pattern.n ?? "--"}`),
-                row("Minimum gap candles", confirmation.minimum_gap_candles ?? pattern.minimum_gap_candles ?? "--"),
-                row("Gap indices", (confirmation.gap_indices || []).join(", ") || "--"),
-                row("Gap bodies", (confirmation.gap_body_sizes || []).map((value) => formatNumber(value)).join(" + ") || "--"),
-                row("Gap raw sum", formatNumber(confirmation.raw_gap)),
-                row("Gap absolute", formatNumber(confirmation.absolute_gap)),
-                row("Gap anchor index", confirmation.gap_anchor_index ?? pattern.gap_anchor_index ?? "--"),
-                row("Gap anchor price", formatPrice(confirmation.gap_anchor_price ?? pattern.gap_anchor_price)),
-                row("Threshold mode", gapThresholdModeLabel(confirmation.gap_threshold_mode || pattern.gap_threshold_mode)),
-                row("Required gap", formatNumber(confirmation.required_gap_threshold ?? pattern.required_gap_threshold)),
-                row("Gap overlap mode", gapOverlapModeLabel(confirmation.gap_overlap_mode || pattern.gap_overlap_mode)),
-                row("Overlap removed", formatNumber(confirmation.overlap_removed)),
-                row("Shadow overlap removed", formatNumber(confirmation.shadow_overlap_removed)),
-                row("Reference status", referenceReasonLabel(confirmation.reference_reason)),
-                row("Minimum reference candles", confirmation.minimum_reference_gap_candles ?? pattern.minimum_reference_gap_candles ?? "--"),
-                row("Reference indices", (confirmation.reference_indices || []).join(", ") || "--"),
-                row("Reference bodies", (confirmation.reference_gap_body_sizes || []).map((value) => formatNumber(value)).join(" + ") || "--"),
-                row("Reference gap", formatNumber(confirmation.reference_absolute_gap)),
-                row("Reference overlap removed", formatNumber(confirmation.reference_overlap_removed)),
-                row("Reference shadow overlap", formatNumber(confirmation.reference_shadow_overlap_removed)),
-                row("Reference merged ranges", formatRangeList(confirmation.reference_gap_merged_ranges)),
-                row("Threshold pass", confirmation.threshold_pass ? "Yes" : "No", confirmation.threshold_pass === true),
-                row("Opposite spike used", formatNumber(confirmation.opposite_spike)),
-                row("Retained gap", formatNumber(confirmation.retained_gap)),
-                row("Required retained", formatNumber(confirmation.retained_min_required)),
-                row("Retention pass", confirmation.retention_pass ? "Yes" : "No", confirmation.retention_pass === true),
-                row("Merged ranges", formatRangeList(confirmation.gap_merged_ranges))
-            ]));
-        }
-
-        const holdStarted = pattern.hold_started_at_utc
-            ? new Date(pattern.hold_started_at_utc).toLocaleString()
-            : "--";
-        sections.push(section("STEP 3: CONFIRMATION BODY HOLD", [
-            row("Hold rule", pattern.hold_rule || "--"),
-            row("Live price", formatPrice(pattern.hold_live_price)),
-            row(
-                "Condition met",
-                pattern.hold_condition_met === true ? "Yes" : (pattern.hold_condition_met === false ? "No" : "--"),
-                pattern.hold_condition_met === true ? true : (pattern.hold_condition_met === false ? false : null)
-            ),
-            row("Hold candle", formatTime(pattern.hold_candle_time)),
-            row("Hold start", holdStarted),
-            row("Hold elapsed", Number.isFinite(holdElapsed) ? `${formatNumber(holdElapsed, 3)}s` : "--"),
-            row("Hold target", Number.isFinite(holdTarget) ? `${holdTarget.toFixed(0)}s` : "--"),
-            row("Hold complete", holdReady == null ? "--" : (holdReady ? "Yes" : "No"), holdReady)
-        ]));
-
-        const trade = checklist.trade || {};
-        sections.push(section("TRADE PREP", [
-            row("Entry", formatPrice(trade.entry)),
-            row("SL", formatPrice(trade.sl)),
-            row("TP", formatPrice(trade.tp)),
-            row("SL points", formatNumber(trade.sl_points)),
-            row("TP points", formatNumber(trade.tp_points)),
-            row("SL adjusted", trade.sl_adjusted ? "Yes" : "No", trade.sl_adjusted),
-            row("SL original", trade.sl_original != null ? formatPrice(trade.sl_original) : "--"),
-            row("SL adjusted to", trade.sl_adjusted_to != null ? formatPrice(trade.sl_adjusted_to) : "--"),
-            trade.reason ? row("Trade note", trade.reason) : ""
-        ].filter(Boolean)));
-
-        const logs = checklist.log || [];
-        if (logs.length) {
-            const logLines = logs.map((line) => `<div class="checklist-row"><span class="checklist-note">${emaMessage(line)}</span></div>`);
-            sections.push(section("Checklist Log", logLines));
-        }
-
-        checklistEl.innerHTML = sections.join("");
-    }
-
     function renderChecklist(checklist) {
         if (!checklistEl) return;
-        if (!checklist || checklist.strategy !== "gapchase") {
-            renderLegacyChecklist(checklist);
+        if (!checklist) {
+            checklistEl.innerHTML = `<div class="checklist-row"><span class="checklist-note">Waiting for the first candles...</span></div>`;
             return;
         }
         const pattern = checklist.pattern || {};
@@ -828,61 +550,61 @@
             return `<div class="step-chip ${cls}"><div class="step-chip-title">${step}</div>` +
                 `<div class="step-chip-label">${label}</div><div class="step-chip-state">${normalized}</div></div>`;
         }
-        const gapFail = reason === "gap_too_small" || reason === "gap_too_few";
-        const gapState = pattern.gap_pass ? "PASS" : (gapFail && (pattern.gap_indices || []).length ? "FAIL" : "WAIT");
-        const confirmFail = reason === "confirm_crossed_ema" || reason === "confirm_too_deep" || reason === "confirm_too_shallow";
-        const confirmState = pattern.confirm_pass ? "PASS" : (confirmFail ? "FAIL" : "WAIT");
+        const inTrade = phase === "in_trade";
+        const trendCount = (pattern.trend_indices || []).length;
+        const pullbackCount = (pattern.pullback_indices || []).length;
+        const colour = pattern.trend_dir > 0 ? "green" : (pattern.trend_dir < 0 ? "red" : "mixed");
+        const trendState = inTrade ? "PASS" : pattern.trend_pass ? "PASS" : (reason === "trend_too_short" || reason === "trend_too_small" || reason === "no_trend" ? "FAIL" : "WAIT");
+        const pullbackFail = reason === "pullback_too_deep" || reason === "pullback_too_long";
+        const pullbackState = inTrade ? "PASS" : pattern.pullback_pass ? "PASS" : (pullbackFail ? "FAIL" : "WAIT");
         const holdTarget = Number(pattern.post_confirmation_hold_seconds);
         const holdElapsed = Number(pattern.hold_elapsed_seconds);
-        const triggerState = phase !== "armed" ? "WAIT"
+        const resumeState = inTrade ? "PASS" : phase !== "armed" ? "WAIT"
             : (pattern.trigger_hit && Number.isFinite(holdElapsed) && holdElapsed >= holdTarget ? "PASS" : "WAIT");
-        const planState = trade.entry != null ? "PASS" : "WAIT";
+        const planState = inTrade ? "PASS" : (trade.entry != null ? "PASS" : "WAIT");
         const sideLabel = pattern.side === "BUY" ? "Long (buy)" : (pattern.side === "SELL" ? "Short (sell)" : "--");
-        const direction = pattern.gap_dir > 0 ? "UP" : (pattern.gap_dir < 0 ? "DOWN" : "--");
         const sections = [];
         sections.push(`<div class="checklist-section"><h5>STEP TRACKER</h5><div class="step-summary-grid step-summary-grid--four">` +
-            chip("1", "GAP", gapState) + chip("2", "CONFIRM", confirmState) +
-            chip("3", "TRIGGER", triggerState) + chip("4", "PLAN", planState) + `</div></div>`);
+            chip("1", "TREND", trendState) + chip("2", "PULLBACK", pullbackState) +
+            chip("3", "RESUME", resumeState) + chip("4", "PLAN", planState) + `</div></div>`);
         sections.push(section("Overview", [
             row("Engine state", checklist.state || "--"),
-            row("Entry mode", checklist.entry_mode === "continuation" ? "Continuation (follow the gap)" : "Reversal (back toward the gap)"),
-            row("Pattern phase", phase.toUpperCase()),
-            row("Status", pattern.reason_label || reason || "--"),
-            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true),
-            row("M1 ATR", formatNumber(pattern.atr))
+            row("What we see", pattern.reason_label || reason || "--"),
+            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true)
         ]));
-        sections.push(section("1: GAP AWAY FROM THE EMA", [
-            row("Direction", direction),
-            row("Gap candles", `${(pattern.gap_indices || []).length} (min ${pattern.gap_min_candles ?? "--"}, max ${pattern.gap_max_candles ?? "--"})`, pattern.gap_candles_pass === true ? true : ((pattern.gap_indices || []).length ? false : null)),
-            row("Gap span", formatNumber(pattern.gap_span)),
-            row("Required span", `${formatNumber(pattern.gap_required)} (max of ${formatNumber(pattern.gap_min_points)} pts, ${formatNumber(pattern.gap_atr_multiple, 1)} x ATR)`),
-            row("Span pass", pattern.gap_pass ? "Yes" : "No", pattern.gap_pass === true ? true : ((pattern.gap_indices || []).length ? false : null)),
-            row("Gap origin / end", `${formatNumber(pattern.gap_origin)} -> ${formatNumber(pattern.gap_end)}`),
-            row("Distance from EMA", `${formatNumber(pattern.ema_distance)} (${formatNumber(pattern.atr > 0 ? pattern.ema_distance / pattern.atr : null, 1)} ATR)`)
-        ]));
-        sections.push(section("2: COUNTER-MOVE THAT DID NOT CLOSE THE GAP", [
-            row("Counter candles", `${(pattern.confirm_indices || []).length} (max ${pattern.confirm_max_candles ?? "--"})`),
-            row("Retrace of the gap", `${formatNumber(pattern.confirm_retrace * 100, 1)}% (allowed ${formatNumber(pattern.confirm_min_retrace * 100, 0)}% - ${formatNumber(pattern.confirm_max_retrace * 100, 0)}%)`, pattern.confirm_pass === true ? true : (confirmFail ? false : null)),
-            row("Counter extreme", formatNumber(pattern.confirm_extreme)),
-            row("Pattern extreme", formatNumber(pattern.pattern_extreme)),
-            row("Stayed on the gap side of the EMA", reason === "confirm_crossed_ema" ? "No" : ((pattern.confirm_indices || []).length ? "Yes" : "--"), reason === "confirm_crossed_ema" ? false : ((pattern.confirm_indices || []).length ? true : null))
-        ]));
-        sections.push(section("3: START OF THE MOVE BACK (TRIGGER)", [
-            row("Trade side", sideLabel),
-            row("Trigger rule", pattern.trigger_rule || (pattern.trigger_level != null ? `beyond ${formatNumber(pattern.trigger_level)}` : "--")),
-            row("Live price", formatNumber(pattern.trigger_live_price)),
-            row("Trigger hit", pattern.trigger_hit === true ? "Yes" : (pattern.trigger_hit === false ? "No" : "--"), pattern.trigger_hit === true ? true : (pattern.trigger_hit === false ? false : null)),
-            row("Hold", Number.isFinite(holdElapsed) ? `${formatNumber(holdElapsed, 1)}s / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s` : `-- / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s`),
-            row("Invalidation level", formatNumber(pattern.invalidation_level)),
-            row("Planned stop", formatNumber(pattern.stop_level)),
-            row("Gap-fill target", formatNumber(pattern.target_level))
-        ]));
-        sections.push(section("4: RISK CAPS AND PLAN", [
-            row("Max loss per position", `${formatNumber((risk.max_loss_pct || 0) * 100, 2)}% of balance${risk.risk_budget != null ? ` (${formatNumber(risk.risk_budget)})` : ""}`),
-            row("Max reward", `${formatNumber(risk.max_reward_multiple, 1)} x stop distance (min ${formatNumber(risk.min_reward_multiple, 1)} x)`),
+        if (inTrade) {
+            sections.push(section("IN A TRADE", [
+                row("Position", pattern.position_side || "--"),
+                row("Rule", "Stop at -x, stop to breakeven after +x, out at 2x")
+            ]));
+        } else {
+            sections.push(section("1: TREND (a run of same-colour candles)", [
+                row("Run", trendCount ? `${trendCount} ${colour} candles in a row (need ${pattern.trend_min_candles ?? "--"})` : "No run yet", pattern.trend_pass === true ? true : (trendCount ? false : null)),
+                row("Run size vs recent candles", trendCount && pattern.atr > 0 ? `${formatNumber(pattern.trend_span / pattern.atr, 1)} typical candles (need ${formatNumber(pattern.trend_atr_multiple, 1)})` : "--", pattern.trend_pass === true ? true : (reason === "trend_too_small" ? false : null)),
+                row("Run from / to", trendCount ? `${formatNumber(pattern.trend_start)} -> ${formatNumber(pattern.trend_end)}` : "--")
+            ]));
+            sections.push(section("2: SMALL PULLBACK (opposite colour, gives back little)", [
+                row("Pullback candles", `${pullbackCount} (max ${pattern.confirm_max_candles ?? "--"})`, pattern.pullback_pass === true ? true : (pullbackFail ? false : null)),
+                row("Gave back", pullbackCount ? `${formatNumber(pattern.pullback_retrace * 100, 0)}% of the run (max ${formatNumber((pattern.confirm_max_retrace || 0) * 100, 0)}%)` : "--"),
+                row("Pullback extreme", formatNumber(pattern.pullback_extreme)),
+                row("Resume candles closed", `${(pattern.resume_indices || []).length}`)
+            ]));
+            sections.push(section("3: RESUME (jump in as the run continues)", [
+                row("Trade side", sideLabel),
+                row("Trigger rule", pattern.trigger_rule || (pattern.trigger_level != null ? `beyond ${formatNumber(pattern.trigger_level)}` : "--")),
+                row("Live price", formatNumber(pattern.trigger_live_price)),
+                row("Trigger hit", pattern.trigger_hit === true ? "Yes" : (pattern.trigger_hit === false ? "No" : "--"), pattern.trigger_hit === true ? true : (pattern.trigger_hit === false ? false : null)),
+                row("Hold", Number.isFinite(holdElapsed) ? `${formatNumber(holdElapsed, 1)}s / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s` : `-- / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s`),
+                row("Give up if price passes", formatNumber(pattern.invalidation_level)),
+                row("Planned stop", formatNumber(pattern.stop_level))
+            ]));
+        }
+        sections.push(section("4: RISK (lose at most x, breakeven after +x, take 2x)", [
+            row("x = max loss per position", `${formatNumber((risk.max_loss_pct || 0) * 100, 2)}% of balance${risk.risk_budget != null ? ` (${formatNumber(risk.risk_budget)})` : ""}`),
+            row("Target", `${formatNumber(risk.max_reward_multiple, 1)}x the stop distance`),
+            row("Breakeven", risk.breakeven_after_r > 0 ? `stop moves to entry after +${formatNumber(risk.breakeven_after_r, 1)}x` : "Off"),
             row("Entry / SL / TP", trade.entry != null ? `${formatNumber(trade.entry)} / ${formatNumber(trade.sl)} / ${formatNumber(trade.tp)}` : "--"),
             row("Lots", trade.lots != null ? formatLots(trade.lots) : "--"),
-            row("Reward multiple", trade.reward_multiple != null ? `${formatNumber(trade.reward_multiple)} R` : "--", trade.reward_multiple != null ? trade.reward_multiple <= (risk.max_reward_multiple || 2) + 1e-9 : null),
             row("Planned loss / gain", trade.entry != null ? `${formatNumber(trade.planned_loss)} / ${formatNumber(trade.planned_gain)}` : "--", trade.planned_loss != null && trade.risk_budget != null ? trade.planned_loss <= trade.risk_budget + 1e-9 : null)
         ]));
         const logs = checklist.log || [];
@@ -902,32 +624,12 @@
         const rates = data.rates || [];
         if (ratesTimeframeEl) ratesTimeframeEl.textContent = data.timeframe || "--";
         if (ratesLookbackEl) ratesLookbackEl.textContent = data.lookback ?? "--";
-        if (ratesTrendWindowEl) ratesTrendWindowEl.textContent = data.trend_window ?? "--";
-        const emaSeries = data.trend_ema_series || [];
-        const emaSeriesPoints = emaSeries.reduce((count, value) => {
-            if (value == null) return count;
-            const num = Number(value);
-            return count + (Number.isFinite(num) ? 1 : 0);
-        }, 0);
-        if (ratesEmaSeriesEl) {
-            ratesEmaSeriesEl.textContent = `${emaSeriesPoints}/${emaSeries.length}`;
-        }
         const trendGate = data.strategy_checklist?.trend || {};
         if (ratesTrendEl) {
-            if (trendGate.long_all_above) {
-                ratesTrendEl.textContent = "Long (EMA gate)";
-            } else if (trendGate.short_all_below) {
-                ratesTrendEl.textContent = "Short (EMA gate)";
-            } else {
-                ratesTrendEl.textContent = "--";
-            }
+            ratesTrendEl.textContent = trendGate.long_all_above ? "Up (green run)" : (trendGate.short_all_below ? "Down (red run)" : "--");
         }
         if (condTrendLongEl) condTrendLongEl.checked = trendGate.long_all_above === true;
         if (condTrendShortEl) condTrendShortEl.checked = trendGate.short_all_below === true;
-        const ema60Sentiment = data.ema60_sentiment || null;
-        if (condEma60LongEl) condEma60LongEl.checked = ema60Sentiment === "Long";
-        if (condEma60ShortEl) condEma60ShortEl.checked = ema60Sentiment === "Short";
-        if (condAgreeEl) condAgreeEl.checked = trendGate.long_all_above === true || trendGate.short_all_below === true;
         if (ratesCountEl) ratesCountEl.textContent = data.count ?? rates.length ?? "--";
         if (ratesLastTimeEl) {
             const last = rates[rates.length - 1];
@@ -938,28 +640,11 @@
             }
         }
         lastRates = rates;
-        lastEmaSeries = emaSeries;
-        lastSmaSeries = data.trend_sma_series || [];
+        lastEmaSeries = [];
+        lastSmaSeries = [];
         const checklist = data.strategy_checklist || {};
         lastStrategyChecklist = checklist;
         drawCandles(ratesChart, rates, lastEmaSeries, lastSmaSeries, checklist, chartState);
-        const confirmReason = checklist.pattern?.confirmation_analysis?.reason || "";
-        const checklistLog = checklist.log || [];
-        const explicitEmaMissing =
-            confirmReason === "ema_missing_confirmation"
-            || confirmReason === "ema_missing_gap"
-            || checklistLog.some((line) => String(line).toLowerCase().includes("ema60 series unavailable"));
-        const seriesUnavailable = emaSeries.length === 0 || emaSeriesPoints === 0;
-        if (emaSeriesWarningEl) {
-            if (explicitEmaMissing || seriesUnavailable) {
-                emaSeriesWarningEl.style.display = "block";
-                emaSeriesWarningEl.textContent = "EMA series unavailable for required candles. Trading is blocked until series is available.";
-            } else {
-                emaSeriesWarningEl.style.display = "none";
-                emaSeriesWarningEl.textContent = "";
-            }
-        }
-
         if (planActionEl) {
             if (data.strategy_action === "BUY") {
                 planActionEl.textContent = "Long (buy)";

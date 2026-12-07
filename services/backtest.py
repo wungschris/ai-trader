@@ -107,22 +107,22 @@ class SessionReplay:
         self.point_value = self.cfg.symbol_config.value_per_index_point_per_lot_usd
         self.lookback = max(
             60,
-            self.cfg.atr_period
-            + self.cfg.gap_max_candles
+            self.cfg.trend_max_candles
             + self.cfg.confirm_max_candles
+            + self.cfg.resume_max_candles
+            + self.cfg.atr_period
             + 8,
         )
 
     def run(self, day: date) -> tuple[list[ReplayTrade], dict[str, int]]:
         session = Session.for_day(day)
         m1 = self.store.bars("M1", session.start - timedelta(hours=4), session.end)
-        m5 = self.store.bars("M5", session.start - timedelta(days=3), session.end)
         ticks = self.store.session_ticks(session)
         counts = {"bars": 0, "armed": 0, "triggered": 0, "spread": 0, "unsized": 0}
         trades: list[ReplayTrade] = []
-        if not len(m1) or not len(m5) or not len(ticks["ms"]):
+        if not len(m1) or not len(ticks["ms"]):
             return trades, counts
-        ema = align_ema(m1, m5, self.cfg.ema_long)
+        ema: list[float | None] = [None] * len(m1)
         bars = bars_to_dicts(m1)
         ms, bid, ask = ticks["ms"], ticks["bid"], ticks["ask"]
         deadline = int((session.end - FINANCING_BUFFER).timestamp() * 1000)
@@ -144,7 +144,6 @@ class SessionReplay:
                 [c["high"] for c in closed],
                 [c["low"] for c in closed],
                 [c["close"] for c in closed],
-                ema[start:i],
                 [c["time"] for c in closed],
                 self.cfg,
             )
@@ -176,15 +175,31 @@ class SessionReplay:
             sign = 1.0 if buy else -1.0
             fill = plan["entry"] + sign * SLIPPAGE
             limit = deadline
+            limit_label = "financing safeguard"
             if self.cfg.max_hold_minutes > 0:
-                limit = min(
-                    deadline, int(ms[entry_idx]) + self.cfg.max_hold_minutes * 60_000
-                )
-            outcome, exit_idx, exit_price = self._resolve(
-                buy, plan["sl"], plan["tp"], ms, bid, ask, entry_idx + 1, limit
+                hold_limit = int(ms[entry_idx]) + self.cfg.max_hold_minutes * 60_000
+                if hold_limit < limit:
+                    limit, limit_label = hold_limit, "time stop"
+            breakeven = (
+                plan["entry"]
+                + sign * self.cfg.breakeven_after_r * abs(plan["entry"] - plan["sl"])
+                if self.cfg.breakeven_after_r > 0
+                else None
             )
-            if outcome == "financing safeguard" and limit < deadline:
-                outcome = "time stop"
+            outcome, exit_idx, exit_price = self._resolve(
+                buy,
+                plan["sl"],
+                plan["tp"],
+                ms,
+                bid,
+                ask,
+                entry_idx + 1,
+                limit,
+                breakeven,
+                plan["entry"],
+            )
+            if outcome == "financing safeguard":
+                outcome = limit_label
             if outcome != "target":
                 exit_price -= sign * SLIPPAGE
             stop_distance = abs(fill - plan["sl"])
@@ -221,13 +236,12 @@ class SessionReplay:
                     pnl=pnl,
                     features=features,
                     pattern={
-                        "gap_start_time": pattern.gap_start_time,
                         "last_candle_time": pattern.last_candle_time,
-                        "gap_span": round(pattern.gap_span, 4),
-                        "retrace": round(pattern.confirm_retrace, 4),
+                        "trend_candles": len(pattern.trend_indices),
+                        "pullback_candles": len(pattern.pullback_indices),
+                        "trend_span": round(pattern.trend_span, 4),
+                        "retrace": round(pattern.pullback_retrace, 4),
                         "atr": round(pattern.atr, 4),
-                        "gap_candles": len(pattern.gap_indices),
-                        "confirm_candles": len(pattern.confirm_indices),
                     },
                 )
             )
@@ -256,7 +270,16 @@ class SessionReplay:
 
     @staticmethod
     def _resolve(
-        buy: bool, sl: float, tp: float, ms, bid, ask, start: int, deadline: int
+        buy: bool,
+        sl: float,
+        tp: float,
+        ms,
+        bid,
+        ask,
+        start: int,
+        deadline: int,
+        breakeven: float | None = None,
+        entry: float | None = None,
     ):
         end = bisect_left(ms, deadline)
         prices = (bid if buy else ask)[start:end]
@@ -264,9 +287,27 @@ class SessionReplay:
             stops = prices <= sl if buy else prices >= sl
             targets = prices >= tp if buy else prices <= tp
             hit = np.flatnonzero(stops | targets)
-            if len(hit):
-                pos = start + int(hit[0])
-                if stops[hit[0]]:
+            first = int(hit[0]) if len(hit) else len(prices)
+            if breakeven is not None and entry is not None:
+                reached = np.flatnonzero(
+                    prices >= breakeven if buy else prices <= breakeven
+                )
+                if len(reached) and int(reached[0]) < first:
+                    # Stop moves to the entry once price is breakeven_after_r stops our way.
+                    offset = int(reached[0])
+                    tail = prices[offset:]
+                    be_stops = tail <= entry if buy else tail >= entry
+                    be_targets = tail >= tp if buy else tail <= tp
+                    be_hit = np.flatnonzero(be_stops | be_targets)
+                    if len(be_hit):
+                        pos = start + offset + int(be_hit[0])
+                        if be_stops[be_hit[0]]:
+                            return "breakeven", pos, float(entry)
+                        return "target", pos, float(tp)
+                    first = len(prices)
+            if first < len(prices):
+                pos = start + first
+                if stops[first]:
                     return "stop", pos, float(sl)
                 return "target", pos, float(tp)
         if end < len(ms):

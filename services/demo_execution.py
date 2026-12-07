@@ -32,15 +32,17 @@ MAGIC = 308814
 SERVER = "OANDA_AU-Demo-1"
 UI_TEST = "Dashboard order test"
 QUESTION = (
-    "The supplied US30 setup is a gap run away from the closed M5 EMA, a weak counter-move "
-    "that did not close the gap, and a live trigger at the start of the move back. What is the "
+    "The supplied US30 setup is a run of same-colour M1 candles, a small pullback of the opposite "
+    "colour, and a live trigger as the run resumes. What is the "
     "probability the executable exit quote reaches the planned target before the stop, the "
     "time stop and the financing safeguard at financing_exit_utc? Use only the supplied observations."
 )
 SCORE_MODES = ("blend", "jev", "local")
 
 
-def blend_scores(jev: float | None, local: float | None, params: dict) -> tuple[float | None, str]:
+def blend_scores(
+    jev: float | None, local: float | None, params: dict
+) -> tuple[float | None, str]:
     """Combine the Jev and local probabilities according to the preset."""
     mode = str(params.get("score_mode", "blend")).lower()
     if mode not in SCORE_MODES:
@@ -49,7 +51,9 @@ def blend_scores(jev: float | None, local: float | None, params: dict) -> tuple[
     if mode == "jev" or (jev_required and local is None):
         return (jev, "jev") if jev is not None else (None, "Jev score unavailable")
     if mode == "local":
-        return (local, "local") if local is not None else (None, "Local model not trained")
+        return (
+            (local, "local") if local is not None else (None, "Local model not trained")
+        )
     if jev is None and jev_required:
         return None, "Jev score unavailable"
     jev_weight = max(0.0, float(params.get("jev_weight", 0.5)))
@@ -302,6 +306,13 @@ class DemoExecution:
             deals = self.history(engine, now)
             self.log_deals(engine, deals)
             self.reconcile(engine, deals, now, fresh(tick, now))
+            if fresh(tick, now):
+                with closing(self.connect()) as db:
+                    open_rows = db.execute(
+                        "SELECT * FROM signals WHERE state IN ('filled','accepted') "
+                        "AND position IS NOT NULL"
+                    ).fetchall()
+                self.protect_breakeven(engine, open_rows, tick)
             self.process_test(engine, now, tick)
             if not self.key:
                 raise RuntimeError("Jev key missing")
@@ -410,10 +421,10 @@ class DemoExecution:
                 "Price moved beyond the configured deviation from the scored entry"
             )
         max_multiple = min(2.0, float(params.get("max_reward_multiple", 2.0)))
-        if (plan["tp"] - price) * sign > max_multiple * (price - plan["sl"]) * sign + slip + 1e-9:
-            raise RuntimeError(
-                f"Target exceeds {max_multiple:.1f}x the stop distance"
-            )
+        if (plan["tp"] - price) * sign > max_multiple * (
+            price - plan["sl"]
+        ) * sign + slip + 1e-9:
+            raise RuntimeError(f"Target exceeds {max_multiple:.1f}x the stop distance")
         risk_cap = min(
             float(params["max_account_risk_pct"]),
             float(plan.get("max_loss_pct", params["max_account_risk_pct"])),
@@ -508,7 +519,9 @@ class DemoExecution:
             "features": plan.get("features"),
             "closed_m5_ema14": engine.latest_ema_60d,
             "closed_m1": engine.latest_rates[-12:],
-            "setup": {k: checklist.get(k) for k in ("pattern", "trade", "risk", "trend")},
+            "setup": {
+                k: checklist.get(k) for k in ("pattern", "trade", "risk", "trend")
+            },
             "quote": tick.model_dump(mode="json"),
             "utc": now.isoformat(),
             "financing_exit_utc": end.isoformat(),
@@ -532,7 +545,14 @@ class DemoExecution:
                     answer = score_candidate(self.key, state, QUESTION)
                     jev_score = answer["probability"]
                     jev_label = str(answer["model"])
-                except (RuntimeError, ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
+                except (
+                    RuntimeError,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    OSError,
+                    HTTPException,
+                ) as exc:
                     jev_label = f"jev failed: {exc}"
                     engine.logger.warning("Jev scoring failed: %s", exc)
             else:
@@ -584,9 +604,13 @@ class DemoExecution:
                     features=features,
                     kind=self.strategy_label(engine),
                 )
-            threshold = float(params.get("min_probability", params.get("jev_min_probability", 0.5)))
+            threshold = float(
+                params.get("min_probability", params.get("jev_min_probability", 0.5))
+            )
             if score < threshold:
-                raise RuntimeError(f"Score {score * 100:.0f}% below the {threshold * 100:.0f}% threshold")
+                raise RuntimeError(
+                    f"Score {score * 100:.0f}% below the {threshold * 100:.0f}% threshold"
+                )
             self.submit(engine, bar, req, closing_position=False)
         except (
             RuntimeError,
@@ -824,13 +848,103 @@ class DemoExecution:
                 req["position"] = current.ticket
                 self.submit(engine, row["bar"], req, closing_position=True)
 
+    def protect_breakeven(
+        self, engine: TradingEngine, rows, tick: TickData | None
+    ) -> None:
+        """Move the stop to the entry once price has gone breakeven_after_r stops our way."""
+        if tick is None:
+            return
+        positions = mt5.positions_get(symbol="US30")
+        if not positions:
+            return
+        for row in rows:
+            if row["version"] == UI_TEST or not row["inputs"] or not row["position"]:
+                continue
+            try:
+                plan = json.loads(row["inputs"]).get("plan") or {}
+                after_r = float(plan.get("breakeven_after_r") or 0)
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if after_r <= 0:
+                continue
+            current = next(
+                (p for p in positions if p.identifier == row["position"]), None
+            )
+            if current is None or current.magic != MAGIC:
+                continue
+            buy = current.type == mt5.POSITION_TYPE_BUY
+            sign = 1 if buy else -1
+            entry = current.price_open
+            distance = abs(entry - current.sl) if current.sl else 0.0
+            if distance <= 0 or (current.sl - entry) * sign >= 0:
+                continue
+            price = tick.bid if buy else tick.ask
+            if (price - entry) * sign < after_r * distance:
+                continue
+            req = {
+                "action": mt5.TRADE_ACTION_SLTP,
+                "position": current.ticket,
+                "symbol": "US30",
+                "sl": entry,
+                "tp": current.tp,
+                "magic": MAGIC,
+            }
+            check = mt5.order_check(req)
+            if check is None or check.retcode != 0:
+                continue
+            result = mt5.order_send(req)
+            if result is not None and result.retcode == mt5.TRADE_RETCODE_DONE:
+                self.record(row["bar"], row["state"], "Stop moved to breakeven")
+                engine.logger.info(
+                    "US30 position %s stop moved to breakeven at %s",
+                    current.ticket,
+                    entry,
+                )
+
+    def request_exit(
+        self, engine: TradingEngine, now: datetime, tick: TickData | None, reason: str
+    ) -> None:
+        """Close the open strategy position at market because the strategy says the trend broke."""
+        if not fresh(tick, now):
+            return
+        with closing(self.connect()) as db:
+            rows = db.execute(
+                "SELECT bar, position FROM signals WHERE version<>? AND position IS NOT NULL "
+                "AND state IN ('filled','accepted')",
+                (UI_TEST,),
+            ).fetchall()
+        positions = mt5.positions_get(symbol="US30")
+        if not rows or positions is None:
+            return
+        for row in rows:
+            current = next(
+                (p for p in positions if p.identifier == row["position"]), None
+            )
+            if current is None or current.magic != MAGIC:
+                continue
+            side = "SELL" if current.type == mt5.POSITION_TYPE_BUY else "BUY"
+            try:
+                req = self.request(
+                    engine, side, current.volume, tick, None, None, "dee2j-trend"
+                )
+                req["position"] = current.ticket
+                engine.logger.info(
+                    "Closing US30 position %s: %s", current.ticket, reason
+                )
+                self.submit(engine, row["bar"], req, closing_position=True)
+            except (RuntimeError, ValueError, TypeError, OSError) as exc:
+                engine.logger.warning("Trend exit not sent: %s", exc)
+
     @staticmethod
     def time_stop_due(row, history, engine: TradingEngine, now: datetime) -> bool:
         """True once a strategy position has been open longer than its planned hold."""
         if row["version"] == UI_TEST or not row["inputs"]:
             return False
         try:
-            minutes = int((json.loads(row["inputs"]).get("plan") or {}).get("max_hold_minutes") or 0)
+            minutes = int(
+                (json.loads(row["inputs"]).get("plan") or {}).get("max_hold_minutes")
+                or 0
+            )
         except (ValueError, TypeError, AttributeError):
             return False
         if minutes <= 0:

@@ -25,7 +25,8 @@ from services.demo_execution import DemoExecution
 from services.engine import TradingEngine
 from services.local_model import LocalModel
 from services.paper_monitor import PaperMonitor
-from services.replay_runner import ReplayRunner
+from services.replay_runner import ReplayRunner, SharedHistoryStore
+from services.trend_review import build_setups, load_verdicts, render_page, save_verdicts
 from services.us30_outcomes import Outcomes
 
 
@@ -183,6 +184,28 @@ def create_app() -> FastAPI:
     @app.get("/api/replay")
     def replay_status():
         return replays.status()
+
+    @app.get("/review", response_class=HTMLResponse)
+    def review_page(days: int = 5, count: int = 20):
+        params = dict(engine.settings.strategy.params)
+        store = SharedHistoryStore(
+            engine,
+            broker_offset_seconds=engine.mt5_client.broker_time_offset,
+            terminal_path=params.get("terminal_path"),
+        )
+        setups, summary = build_setups(store, params, max(1, min(30, days)), max(1, min(60, count)))
+        return HTMLResponse(render_page(setups, summary, params))
+
+    @app.get("/api/review/verdicts")
+    def review_verdicts():
+        return {"verdicts": list(load_verdicts().values())}
+
+    @app.post("/api/review/verdicts")
+    async def submit_verdicts(request: Request, verdicts: Annotated[list, Body(embed=True)]):
+        require_dashboard(request, "review")
+        saved = save_verdicts(verdicts)
+        logger.info("Trend review: %s verdicts saved", saved)
+        return {"saved": saved}
 
     @app.get("/api/history")
     async def history_data(before: int = 0, version: str | None = None):

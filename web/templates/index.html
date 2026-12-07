@@ -412,7 +412,7 @@
      
         </div>
         <div>
-            <p><a href="/history">Performance, decisions and locked settings</a></p>
+            <p><a href="/review">Grade the last 20 trend reads</a> &middot; <a href="/history">Performance, decisions and locked settings</a></p>
         </div>
     </header>
 
@@ -470,7 +470,7 @@
             </div>
             <div class="metric">
                 <span>Strategy</span>
-                <span class="value small">{{ settings.strategy.name.value|upper }} / {{ settings.strategy.params.get('entry_mode', 'reversal') }}</span>
+                <span class="value small">Trend, small pullback, resume</span>
             </div>
         </div>
         <div class="panel panel--monitor">
@@ -501,19 +501,11 @@
                     <div class="metric">
                         <span>Last quote</span><span id="tick-time" class="value">Connecting</span>
                     </div>
-                    <div class="metric">
-                        <span id="ema-label">EMA({{ settings.strategy.params.ema_long }}) on closed {{ settings.strategy.params.ema_source_timeframe }}
-                            <span class="tooltip" data-tooltip="Calculated directly from OANDA MT5 closing prices. Each M1 candle uses the last M5 candle that had closed at that time.">?</span>
-                        </span>
-                        <span id="ema-60" class="value">--</span>
-                    </div>
                     <div class="chart-box">
                     <div class="chart-meta">
                         <span>TF: <span id="rates-timeframe">--</span></span>
                         <span>Lookback: <span id="rates-lookback">--</span></span>
-                        <span>EMA window: <span id="rates-trend-window">--</span></span>
-                        <span>EMA series: <span id="rates-ema-series">--</span></span>
-                        <span>EMA gate: <span id="rates-trend">--</span></span>
+                        <span>Trend: <span id="rates-trend">--</span></span>
                         <span>Bars: <span id="rates-count">--</span></span>
                         <span>Last bar: <span id="rates-last-time">--</span></span>
                         <span class="chart-actions">
@@ -524,22 +516,17 @@
                     </div>
                     <canvas id="rates-chart" class="chart-canvas"></canvas>
                     <div class="chart-hint">Drag to pan. Scroll to zoom. Fit resets the view.</div>
-                    <div class="notice warning" id="ema-series-warning" style="display:none;"></div>
                         <div class="chart-legend">
-                            <span class="legend-item"><span class="legend-swatch legend-ema"></span>EMA series</span>
-                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>G: gap run</span>
-                            <span class="legend-item"><span class="legend-swatch legend-reference"></span>C: counter-move</span>
+                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>G: trend run</span>
+                            <span class="legend-item"><span class="legend-swatch legend-reference"></span>C: pullback candles</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee"></span>TRIG</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>SL</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#4ade80"></span>TP</span>
                             <span>Levels appear once the pattern is armed.</span>
                         </div>
                         <div class="conditions">
-                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Gap run above EMA</label>
-                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Gap run below EMA</label>
-                            <label class="condition"><input id="cond-ema60-long" type="checkbox" disabled />Last close &gt;= EMA</label>
-                            <label class="condition"><input id="cond-ema60-short" type="checkbox" disabled />Last close &lt; EMA</label>
-                            <label class="condition"><input id="cond-agree" type="checkbox" disabled />EMA gate satisfied</label>
+                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Run of green candles (trend up)</label>
+                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Run of red candles (trend down)</label>
                             <label class="condition"><input id="cond-spread-ok" type="checkbox" disabled />Spread OK (&lt;= <span id="max-spread">--</span> index pts)</label>
                         </div>
                     </div>
@@ -560,7 +547,7 @@
                     </div>
                     <div class="checklist-box">
                         <h4 class="plan-title">Gap Chase checklist</h4>
-                        <div class="checklist-subtitle">1 gap away from the EMA, 2 counter-move that does not close it, 3 live trigger at the start of the move back, 4 plan inside the 0.3% loss and 2R reward caps.</div>
+                        <div class="checklist-subtitle">1 a run of same-colour candles is the trend, 2 one or two small opposite candles are the pullback, 3 jump in as the run resumes, 4 lose at most 0.3%, breakeven after +x, take 2x.</div>
                         <div id="dee-checklist" class="checklist-grid">
                             <div class="checklist-section">
                                 <h5>STEP TRACKER</h5>

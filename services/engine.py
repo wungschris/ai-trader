@@ -214,6 +214,8 @@ class TradingEngine:
         strategy_params["scheduler_open"] = allowed
         strategy_params["last_trade_close_time"] = last_close
         strategy_params["now_utc"] = now
+        own = [pos for pos in self.live_positions if pos.symbol == symbol]
+        strategy_params["position_side"] = own[0].direction.value if own else None
         if (
             self._strategy_instance is None
             or self._strategy_name != self.settings.strategy.name
@@ -301,6 +303,8 @@ class TradingEngine:
         if self.execution is not None:
             if allowed and result.action != SignalAction.HOLD:
                 self.execution.consider(self, result, now, tick)
+            elif result.metadata.get("exit"):
+                self.execution.request_exit(self, now, tick, result.metadata["exit"].get("reason", "Strategy exit"))
             elif allowed and self.monitor and (live_ts, result.reason) != self._logged_hold:
                 with closing(self.monitor.connect()) as db, db:
                     self.monitor.event(db, now, "Strategy hold", result.metadata)

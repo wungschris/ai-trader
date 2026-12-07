@@ -1,19 +1,22 @@
-"""GapChase: gap away from the EMA, a weak counter-move, then the start of the move back.
+"""GapChase: a run of candles, a small pullback, then jump in when the run resumes.
 
-The pattern has three phases on closed M1 candles, measured against the closed M5 EMA:
+Read the closed M1 candles the way the reference charts are drawn. No moving average.
 
-1. GAP: a run of same-direction candles that all close on one side of the EMA and span
-   at least ``max(gap_min_points, gap_atr_multiple * ATR)``. Thresholds adapt to the
-   current M1 average true range instead of a fixed point count.
-2. CONFIRMATION: one to ``confirm_max_candles`` candles against the gap that retrace only
-   part of it (``confirm_min_retrace`` .. ``confirm_max_retrace``) and never close on the
-   far side of the EMA. The counter-move is real but "not strong enough to break the gap".
-3. TRIGGER: the live quote moves beyond the confirmation extreme. In ``reversal`` mode the
-   trade goes back toward the gap and the EMA (the gap fill drawn in the reference chart).
-   In ``continuation`` mode it follows the gap, like the earlier DEE2 rule.
+1. TREND: a run of at least ``trend_min_candles`` candles of the same colour (dojis inside
+   the run are allowed) that covers at least ``trend_atr_multiple`` typical candle ranges
+   (the recent ATR), so the size is relative to the current market, never a fixed number.
+   Green run means up, red run means down.
+2. PULLBACK: one to ``confirm_max_candles`` small candles of the opposite colour right
+   after the run. "Small" means they give back at most ``confirm_max_retrace`` of the run.
+   Up to ``resume_max_candles`` candles of the trend colour may already have closed after
+   the pullback; the setup stays valid while the live price has not passed the trigger.
+3. RESUME: the live quote passes the high (uptrend) or low (downtrend) of the last closed
+   candle and holds for ``post_confirmation_hold_seconds``. That is the run resuming, so
+   the trade goes with it.
 
-Risk rules are enforced in the plan: the stop budget is ``max_loss_pct`` of the balance
-and the target never exceeds ``max_reward_multiple`` times the stop distance.
+Exit: stop beyond the pullback extreme (at most ``max_loss_pct`` of the balance), target
+``max_reward_multiple`` times the stop distance, and once price has moved
+``breakeven_after_r`` stop distances in our favour the stop moves to the entry price.
 """
 
 from __future__ import annotations
@@ -29,8 +32,8 @@ from .base import Strategy, StrategyResult
 
 NEW_YORK = ZoneInfo("America/New_York")
 PHASE_NONE = "none"
-PHASE_GAP = "gap"
-PHASE_CONFIRMATION = "confirmation"
+PHASE_GAP = "trend"
+PHASE_CONFIRMATION = "pullback"
 PHASE_ARMED = "armed"
 
 
@@ -44,22 +47,21 @@ class SymbolConfig:
 class GapChaseConfig:
     ema_long: int = 14
     atr_period: int = 14
-    gap_min_candles: int = 2
-    gap_max_candles: int = 12
-    gap_min_points: float = 8.0
-    gap_atr_multiple: float = 1.5
+    trend_min_candles: int = 2
+    trend_max_candles: int = 20
+    trend_atr_multiple: float = 2.0
     doji_body_atr: float = 0.05
-    confirm_max_candles: int = 3
-    confirm_min_retrace: float = 0.05
+    confirm_max_candles: int = 2
     confirm_max_retrace: float = 0.6
-    entry_mode: str = "reversal"
+    resume_max_candles: int = 1
     trigger_buffer_atr: float = 0.0
     post_confirmation_hold_seconds: int = 3
-    stop_buffer_atr: float = 0.25
+    stop_buffer_atr: float = 0.5
     stop_min_points: float = 3.0
     max_loss_pct: float = 0.003
     max_reward_multiple: float = 2.0
     min_reward_multiple: float = 1.0
+    breakeven_after_r: float = 1.0
     max_spread_stop_ratio: float = 0.0
     max_hold_minutes: int = 0
     max_lot: float = 0.10
@@ -102,17 +104,18 @@ class GapChaseConfig:
             for name in cfg.symbol_config.__dataclass_fields__:
                 if name in symbol_params:
                     setattr(cfg.symbol_config, name, float(symbol_params[name]))
-        if cfg.entry_mode not in {"reversal", "continuation"}:
-            cfg.entry_mode = "reversal"
+        cfg.trend_min_candles = max(1, cfg.trend_min_candles)
+        cfg.trend_atr_multiple = max(0.0, cfg.trend_atr_multiple)
+        cfg.trend_max_candles = max(cfg.trend_min_candles, cfg.trend_max_candles)
+        cfg.confirm_max_candles = max(1, cfg.confirm_max_candles)
+        cfg.resume_max_candles = max(0, cfg.resume_max_candles)
         cfg.confirm_max_retrace = min(1.0, max(0.0, cfg.confirm_max_retrace))
-        cfg.confirm_min_retrace = min(
-            cfg.confirm_max_retrace, max(0.0, cfg.confirm_min_retrace)
-        )
         cfg.max_loss_pct = min(0.003, max(0.0, cfg.max_loss_pct))
         cfg.max_reward_multiple = min(2.0, max(0.1, cfg.max_reward_multiple))
         cfg.min_reward_multiple = min(
             cfg.max_reward_multiple, max(0.0, cfg.min_reward_multiple)
         )
+        cfg.breakeven_after_r = max(0.0, cfg.breakeven_after_r)
         return cfg
 
 
@@ -121,59 +124,44 @@ class Pattern:
     phase: str = PHASE_NONE
     reason: str = "init"
     atr: float = 0.0
-    gap_dir: int = 0
-    gap_indices: list[int] = field(default_factory=list)
-    gap_origin: float = 0.0
-    gap_end: float = 0.0
-    gap_span: float = 0.0
-    gap_required: float = 0.0
-    gap_pass: bool = False
-    gap_candles_pass: bool = False
-    ema_at_end: float | None = None
-    ema_at_last: float | None = None
-    ema_distance: float = 0.0
-    confirm_indices: list[int] = field(default_factory=list)
-    confirm_extreme: float | None = None
-    confirm_retrace: float = 0.0
-    confirm_pass: bool = False
-    pattern_extreme: float | None = None
+    trend_dir: int = 0
+    trend_indices: list[int] = field(default_factory=list)
+    trend_start: float = 0.0
+    trend_end: float = 0.0
+    trend_span: float = 0.0
+    trend_required: float = 0.0
+    trend_pass: bool = False
+    pullback_indices: list[int] = field(default_factory=list)
+    pullback_extreme: float | None = None
+    pullback_retrace: float = 0.0
+    pullback_pass: bool = False
+    resume_indices: list[int] = field(default_factory=list)
     side: SignalAction | None = None
     trigger_level: float | None = None
     invalidation_level: float | None = None
     stop_level: float | None = None
     target_level: float | None = None
     last_candle_time: int = 0
-    gap_start_time: int = 0
     log: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["side"] = self.side.value if self.side else None
-        for key in (
-            "atr",
-            "gap_span",
-            "gap_required",
-            "ema_distance",
-            "confirm_retrace",
-        ):
+        for key in ("atr", "trend_span", "trend_required", "pullback_retrace"):
             data[key] = round(float(data[key]), 5)
         return data
 
 
 REASONS = {
     "init": "Waiting for candles",
-    "not_enough_candles": "Not enough closed candles for ATR and pattern",
-    "ema_missing": "EMA missing for pattern candles",
-    "flat_last": "Latest closed candle is flat",
-    "gap_building": "Tracking gap build-up",
-    "gap_too_small": "Gap span below the adaptive threshold",
-    "gap_too_few": "Need more candles in the gap run",
-    "gap_ready": "Gap formed, waiting for a counter candle",
-    "confirm_crossed_ema": "Counter-move closed across the EMA, gap already filled",
-    "confirm_too_deep": "Counter-move retraced too much of the gap",
-    "confirm_too_shallow": "Counter-move too shallow to count as a confirmation",
-    "confirm_too_long": "Too many candles since the gap ended",
-    "armed": "Pattern armed, waiting for the trigger",
+    "not_enough_candles": "Not enough closed candles yet",
+    "no_trend": "No run of same-colour candles yet",
+    "trend_too_short": "Run is too short to call it a trend",
+    "trend_too_small": "Run is too small compared with recent candles",
+    "trend_ready": "Trend run in place, waiting for a small pullback",
+    "pullback_too_deep": "Pullback gave back too much of the run",
+    "pullback_too_long": "Too many pullback candles, trend stalled",
+    "armed": "Small pullback done, waiting for the run to resume",
 }
 
 
@@ -222,174 +210,112 @@ def detect(
     highs: list[float],
     lows: list[float],
     closes: list[float],
-    ema: list[float | None],
     times: list[int],
     cfg: GapChaseConfig,
 ) -> Pattern:
-    """Classify the closed-candle history into the three GapChase phases."""
+    """Classify the closed candles into trend, pullback and armed phases."""
     pattern = Pattern()
     n = len(closes)
     atr = average_true_range(highs, lows, closes, cfg.atr_period)
-    if n < cfg.atr_period + cfg.gap_min_candles + 1 or atr is None:
+    if n < max(cfg.atr_period + 2, cfg.trend_min_candles + 2) or atr is None:
         pattern.reason = "not_enough_candles"
         return pattern
     pattern.atr = atr
     last = n - 1
     pattern.last_candle_time = times[last]
-    pattern.ema_at_last = ema[last] if last < len(ema) else None
     doji = cfg.doji_body_atr * atr
-    required = max(cfg.gap_min_points, cfg.gap_atr_multiple * atr)
-    pattern.gap_required = required
 
-    def side_ok(idx: int, direction: int) -> bool | None:
-        value = ema[idx] if idx < len(ema) else None
-        if value is None:
-            return None
-        return closes[idx] > value if direction > 0 else closes[idx] < value
+    def colour(idx: int) -> int:
+        return (
+            0
+            if abs(closes[idx] - opens[idx]) <= doji
+            else _dir(opens[idx], closes[idx])
+        )
 
-    def run_ending_at(end: int) -> tuple[int, list[int], bool]:
-        """Gap run in the direction of candle `end`, allowing dojis inside the run."""
-        direction = _dir(opens[end], closes[end])
-        if direction == 0 or abs(closes[end] - opens[end]) <= doji:
-            return 0, [], False
-        indices: list[int] = []
-        idx = end
-        missing = False
-        while idx >= 0 and len(indices) < cfg.gap_max_candles:
-            body = abs(closes[idx] - opens[idx])
-            candle_dir = _dir(opens[idx], closes[idx])
-            if candle_dir == -direction and body > doji:
-                break
-            ok = side_ok(idx, direction)
-            if ok is None:
-                missing = True
-                break
-            if not ok:
-                break
-            indices.append(idx)
+    def reading(direction: int) -> Pattern | None:
+        """Resume candles (trend colour), then pullback (other colour), then the run."""
+        idx = last
+        resume: list[int] = []
+        while (
+            idx >= 0
+            and colour(idx) == direction
+            and len(resume) < cfg.resume_max_candles
+        ):
+            resume.append(idx)
             idx -= 1
-        while indices and abs(closes[indices[-1]] - opens[indices[-1]]) <= doji:
-            indices.pop()
-        indices.reverse()
-        return direction, indices, missing
-
-    def fill_gap(direction: int, indices: list[int]) -> None:
-        pattern.gap_dir = direction
-        pattern.gap_indices = indices
-        pattern.gap_start_time = times[indices[0]]
-        pattern.gap_origin = opens[indices[0]]
-        pattern.gap_end = closes[indices[-1]]
-        pattern.gap_span = max(0.0, (pattern.gap_end - pattern.gap_origin) * direction)
-        pattern.ema_at_end = ema[indices[-1]]
-        pattern.ema_distance = abs(pattern.gap_end - float(pattern.ema_at_end))
-        pattern.gap_candles_pass = len(indices) >= cfg.gap_min_candles
-        pattern.gap_pass = pattern.gap_candles_pass and pattern.gap_span >= required
-
-    # Confirmation readings: the run ends `k` candles ago and the last `k` candles oppose it.
-    best_reason = None
-    for k in range(1, cfg.confirm_max_candles + 1):
-        end = last - k
-        if end < 0:
-            break
-        direction, indices, missing = run_ending_at(end)
-        if not indices:
-            continue
-        confirm = list(range(end + 1, last + 1))
-        gap_end = closes[indices[-1]]
-        # A later candle closing beyond the run end extends the gap instead of confirming it.
-        if any((closes[j] - gap_end) * direction > 1e-9 for j in confirm):
-            continue
-        fill_gap(direction, indices)
-        pattern.confirm_indices = confirm
-        if not pattern.gap_candles_pass:
-            best_reason = best_reason or "gap_too_few"
-            continue
-        if not pattern.gap_pass:
-            best_reason = best_reason or "gap_too_small"
-            continue
-        pattern.phase = PHASE_CONFIRMATION
+        pullback: list[int] = []
+        while idx >= 0 and colour(idx) != direction:
+            pullback.append(idx)
+            idx -= 1
+        run: list[int] = []
+        while (
+            idx >= 0 and colour(idx) != -direction and len(run) < cfg.trend_max_candles
+        ):
+            run.append(idx)
+            idx -= 1
+        while run and colour(run[-1]) == 0:
+            run.pop()
+        if not run:
+            return None
+        found = Pattern(phase=PHASE_GAP, atr=atr, last_candle_time=times[last])
+        found.trend_dir = direction
+        found.trend_indices = list(reversed(run))
+        found.resume_indices = list(reversed(resume))
+        found.pullback_indices = list(reversed(pullback))
+        found.trend_start = opens[found.trend_indices[0]]
+        found.trend_end = closes[found.trend_indices[-1]]
+        found.trend_span = max(0.0, (found.trend_end - found.trend_start) * direction)
+        found.trend_required = cfg.trend_atr_multiple * atr
+        if len(run) < cfg.trend_min_candles:
+            found.reason = "trend_too_short"
+            return found
+        if found.trend_span < found.trend_required:
+            found.reason = "trend_too_small"
+            return found
+        found.trend_pass = True
+        if not pullback:
+            found.reason = "trend_ready"
+            return found
+        found.phase = PHASE_CONFIRMATION
         if direction > 0:
-            extreme = min(lows[j] for j in confirm)
-            retrace = (pattern.gap_end - extreme) / max(pattern.gap_span, 1e-9)
-            pattern.pattern_extreme = max(highs[j] for j in [indices[-1], *confirm])
+            extreme = min(lows[j] for j in pullback)
+            retrace = (found.trend_end - extreme) / max(found.trend_span, 1e-9)
         else:
-            extreme = max(highs[j] for j in confirm)
-            retrace = (extreme - pattern.gap_end) / max(pattern.gap_span, 1e-9)
-            pattern.pattern_extreme = min(lows[j] for j in [indices[-1], *confirm])
-        pattern.confirm_extreme = extreme
-        pattern.confirm_retrace = retrace
-        crossed = [j for j in confirm if side_ok(j, direction) is False]
-        if crossed:
-            pattern.reason = "confirm_crossed_ema"
-            return pattern
+            extreme = max(highs[j] for j in pullback)
+            retrace = (extreme - found.trend_end) / max(found.trend_span, 1e-9)
+        found.pullback_extreme = extreme
+        found.pullback_retrace = retrace
         if retrace > cfg.confirm_max_retrace:
-            pattern.reason = "confirm_too_deep"
-            return pattern
-        if retrace < cfg.confirm_min_retrace:
-            pattern.reason = "confirm_too_shallow"
-            return pattern
-        pattern.confirm_pass = True
-        pattern.phase = PHASE_ARMED
-        pattern.reason = "armed"
+            found.reason = "pullback_too_deep"
+            return found
+        if len(pullback) > cfg.confirm_max_candles:
+            found.reason = "pullback_too_long"
+            return found
+        found.pullback_pass = True
+        found.phase = PHASE_ARMED
+        found.reason = "armed"
         buffer = cfg.trigger_buffer_atr * atr
         stop_buffer = max(cfg.stop_buffer_atr * atr, cfg.stop_min_points)
-        ema_last = (
-            float(pattern.ema_at_last)
-            if pattern.ema_at_last is not None
-            else float(pattern.ema_at_end)
-        )
-        if cfg.entry_mode == "reversal":
-            pattern.side = SignalAction.BUY if direction < 0 else SignalAction.SELL
-            if direction < 0:
-                pattern.trigger_level = extreme + buffer
-                pattern.invalidation_level = pattern.pattern_extreme
-                pattern.stop_level = pattern.pattern_extreme - stop_buffer
-                pattern.target_level = min(pattern.gap_origin, ema_last)
-            else:
-                pattern.trigger_level = extreme - buffer
-                pattern.invalidation_level = pattern.pattern_extreme
-                pattern.stop_level = pattern.pattern_extreme + stop_buffer
-                pattern.target_level = max(pattern.gap_origin, ema_last)
+        if direction > 0:
+            found.side = SignalAction.BUY
+            found.trigger_level = highs[last] + buffer
+            found.stop_level = extreme - stop_buffer
         else:
-            pattern.side = SignalAction.SELL if direction < 0 else SignalAction.BUY
-            if direction < 0:
-                pattern.trigger_level = pattern.pattern_extreme - buffer
-                pattern.invalidation_level = extreme
-                pattern.stop_level = extreme + stop_buffer
-                pattern.target_level = pattern.pattern_extreme - pattern.gap_span
-            else:
-                pattern.trigger_level = pattern.pattern_extreme + buffer
-                pattern.invalidation_level = extreme
-                pattern.stop_level = extreme - stop_buffer
-                pattern.target_level = pattern.pattern_extreme + pattern.gap_span
-        return pattern
+            found.side = SignalAction.SELL
+            found.trigger_level = lows[last] - buffer
+            found.stop_level = extreme + stop_buffer
+        found.invalidation_level = extreme
+        return found
 
-    # No confirmation reading: describe the run ending on the latest candle (phase 1).
-    pattern.confirm_indices = []
-    pattern.gap_indices = []
-    pattern.gap_dir = 0
-    direction, indices, missing = run_ending_at(last)
-    if missing:
-        pattern.reason = "ema_missing"
+    candidates = [p for p in (reading(1), reading(-1)) if p is not None]
+    if not candidates:
+        pattern.reason = "no_trend"
         return pattern
-    if not indices:
-        if (
-            _dir(opens[last], closes[last]) == 0
-            or abs(closes[last] - opens[last]) <= doji
-        ):
-            pattern.reason = "flat_last"
-        else:
-            pattern.reason = best_reason or "gap_building"
-        return pattern
-    fill_gap(direction, indices)
-    pattern.phase = PHASE_GAP
-    if pattern.gap_pass:
-        pattern.reason = "gap_ready"
-    elif not pattern.gap_candles_pass:
-        pattern.reason = "gap_too_few"
-    else:
-        pattern.reason = "gap_too_small"
-    return pattern
+    order = {PHASE_ARMED: 3, PHASE_CONFIRMATION: 2, PHASE_GAP: 1}
+    candidates.sort(
+        key=lambda p: (order.get(p.phase, 0), len(p.trend_indices)), reverse=True
+    )
+    return candidates[0]
 
 
 def pattern_features(
@@ -403,7 +329,7 @@ def pattern_features(
     atr = max(pattern.atr, 1e-9)
     sign = 1.0 if pattern.side == SignalAction.BUY else -1.0
     stop_distance = abs(entry - float(pattern.stop_level))
-    target_distance = abs(float(pattern.target_level) - entry)
+    ema_last = next((v for v in reversed(ema_series) if v is not None), None)
     slope = 0.0
     valid = [v for v in ema_series[-6:] if v is not None]
     if len(valid) >= 2:
@@ -412,14 +338,16 @@ def pattern_features(
     hour = local.hour + local.minute / 60.0
     return {
         "side": sign,
-        "gap_span_atr": pattern.gap_span / atr,
-        "gap_candles": float(len(pattern.gap_indices)),
-        "gap_speed_atr": pattern.gap_span / atr / max(1, len(pattern.gap_indices)),
-        "ema_distance_atr": pattern.ema_distance / atr,
-        "retrace": pattern.confirm_retrace,
-        "confirm_candles": float(len(pattern.confirm_indices)),
+        "gap_span_atr": pattern.trend_span / atr,
+        "gap_candles": float(len(pattern.trend_indices)),
+        "gap_speed_atr": pattern.trend_span / atr / max(1, len(pattern.trend_indices)),
+        "ema_distance_atr": (entry - ema_last) * sign / atr
+        if ema_last is not None
+        else 0.0,
+        "retrace": pattern.pullback_retrace,
+        "confirm_candles": float(len(pattern.pullback_indices)),
         "stop_atr": stop_distance / atr,
-        "reward_multiple": target_distance / max(stop_distance, 1e-9),
+        "reward_multiple": 2.0,
         "spread_over_stop": spread / max(stop_distance, 1e-9),
         "atr_points": atr,
         "ema_slope_atr": slope * sign,
@@ -436,7 +364,7 @@ def build_plan(
     cfg: GapChaseConfig,
     volume_cap: float | None = None,
 ) -> tuple[dict[str, Any] | None, str]:
-    """Size an armed pattern under the loss budget and the reward cap."""
+    """Size an armed pattern: lose at most the budget, aim for the reward cap."""
     if pattern.phase != PHASE_ARMED or pattern.side is None:
         return None, "Pattern not armed"
     if balance is None or balance <= 0:
@@ -448,8 +376,7 @@ def build_plan(
     stop_distance = (entry - stop) * sign
     if stop_distance <= 0:
         return None, "Stop is on the wrong side of the entry"
-    raw_target = (float(pattern.target_level) - entry) * sign
-    tp_distance = min(raw_target, cfg.max_reward_multiple * stop_distance)
+    tp_distance = cfg.max_reward_multiple * stop_distance
     if tp_distance < cfg.min_reward_multiple * stop_distance or tp_distance <= 0:
         return None, "Reward below the minimum multiple of the stop"
     spread = max(0.0, ask - bid)
@@ -470,20 +397,22 @@ def build_plan(
     if lots < cfg.min_lot - 1e-12:
         return None, "Stop too wide for the loss budget at the minimum lot"
     lots = round(lots, 2)
+    target = entry + sign * tp_distance
     plan = {
         "side": pattern.side.value,
         "entry": entry,
         "sl": stop,
-        "tp": entry + sign * tp_distance,
+        "tp": target,
         "lots": lots,
         "reason": "Plan ready",
         "trigger_level": pattern.trigger_level,
         "invalidation_level": pattern.invalidation_level,
-        "target_level": pattern.target_level,
+        "target_level": target,
         "stop_distance": round(stop_distance, 4),
         "tp_distance": round(tp_distance, 4),
         "reward_multiple": round(tp_distance / stop_distance, 4),
         "max_reward_multiple": cfg.max_reward_multiple,
+        "breakeven_after_r": cfg.breakeven_after_r,
         "risk_budget": round(budget, 2),
         "planned_loss": round(lots * loss_per_lot, 2),
         "planned_gain": round(
@@ -491,7 +420,7 @@ def build_plan(
         ),
         "max_loss_pct": cfg.max_loss_pct,
         "max_hold_minutes": cfg.max_hold_minutes,
-        "entry_mode": cfg.entry_mode,
+        "entry_mode": "trend",
     }
     return plan, "Plan ready"
 
@@ -522,7 +451,13 @@ class GapChaseStrategy(Strategy):
     @classmethod
     def required_lookback(cls, params: dict[str, Any]) -> int:
         cfg = GapChaseConfig.from_params(params)
-        return cfg.atr_period + cfg.gap_max_candles + cfg.confirm_max_candles + 8
+        return (
+            cfg.trend_max_candles
+            + cfg.confirm_max_candles
+            + cfg.resume_max_candles
+            + cfg.atr_period
+            + 8
+        )
 
     def _hold_result(
         self, reason: str, checklist: dict[str, Any], ema_last: float | None, plan=None
@@ -537,6 +472,18 @@ class GapChaseStrategy(Strategy):
         }
         return StrategyResult(SignalAction.HOLD, reason, metadata)
 
+    @staticmethod
+    def _ema_series(params: dict[str, Any], count: int) -> list[float | None]:
+        series: list[float | None] = []
+        for value in params.get("ema60_series") or []:
+            try:
+                series.append(None if value is None else float(value))
+            except (TypeError, ValueError):
+                series.append(None)
+        if len(series) < count:
+            series = [None] * (count - len(series)) + series
+        return series[-count:] if count else []
+
     def evaluate(self, rates: list[dict[str, Any]], tick) -> StrategyResult:
         cfg = GapChaseConfig.from_params(self.params)
         balance = self.params.get("balance")
@@ -548,7 +495,7 @@ class GapChaseStrategy(Strategy):
             "state": self.state,
             "locked_direction": "NONE",
             "scheduler_open": scheduler_open,
-            "entry_mode": cfg.entry_mode,
+            "entry_mode": "trend",
             "trend": {},
             "pattern": {},
             "model": {},
@@ -556,6 +503,7 @@ class GapChaseStrategy(Strategy):
                 "max_loss_pct": cfg.max_loss_pct,
                 "max_reward_multiple": cfg.max_reward_multiple,
                 "min_reward_multiple": cfg.min_reward_multiple,
+                "breakeven_after_r": cfg.breakeven_after_r,
                 "risk_budget": round(float(balance) * cfg.max_loss_pct, 2)
                 if balance
                 else None,
@@ -563,18 +511,24 @@ class GapChaseStrategy(Strategy):
             "trade": {},
             "log": [],
         }
+        closed = rates[:-1] if len(rates) > 1 else []
+        ema_series = self._ema_series(self.params, len(closed))
+        ema_last = ema_series[-1] if ema_series else None
         if open_positions > 0:
             self.state = "POSITION_OPEN"
             self._hold = None
+            checklist["pattern"] = {
+                "phase": "in_trade",
+                "reason_label": "In a trade: stop at -x, breakeven after +x, target 2x",
+                "position_side": str(self.params.get("position_side") or ""),
+            }
             checklist["log"].append("Position open, waiting for the exit")
-            return self._hold_result("Position open", checklist, None)
+            return self._hold_result("Position open", checklist, ema_last)
         if not scheduler_open:
             self.state = "WAIT_SCHEDULER"
             self._hold = None
             checklist["log"].append("Entries paused by the scheduler")
             return self._hold_result("Scheduler closed", checklist, None)
-
-        closed = rates[:-1] if len(rates) > 1 else []
         if not closed:
             checklist["log"].append("No closed candles available")
             return self._hold_result("No closed candles", checklist, None)
@@ -593,44 +547,25 @@ class GapChaseStrategy(Strategy):
                 "Waiting for next candle after close", checklist, None
             )
 
-        ema_param = self.params.get("ema60_series") or []
-        ema_series: list[float | None] = []
-        for value in ema_param:
-            try:
-                ema_series.append(None if value is None else float(value))
-            except (TypeError, ValueError):
-                ema_series.append(None)
-        if len(ema_series) < len(closed):
-            ema_series = [None] * (len(closed) - len(ema_series)) + ema_series
-        ema_series = ema_series[-len(closed) :]
-        ema_last = ema_series[-1] if ema_series else None
-        if ema_last is None:
-            self._hold = None
-            checklist["log"].append("EMA unavailable for the latest candle")
-            return self._hold_result("EMA unavailable", checklist, None)
-
         opens = [float(c.get("open", 0.0)) for c in closed]
         highs = [float(c.get("high", 0.0)) for c in closed]
         lows = [float(c.get("low", 0.0)) for c in closed]
         closes = [float(c.get("close", 0.0)) for c in closed]
         times = [_candle_time(c) for c in closed]
-        pattern = detect(opens, highs, lows, closes, ema_series, times, cfg)
+        pattern = detect(opens, highs, lows, closes, times, cfg)
         checklist["trend"] = {
             "close": closes[-1],
             "ema60": ema_last,
-            "ema_gate_indices": list(pattern.gap_indices),
-            "long_all_above": pattern.gap_dir > 0,
-            "short_all_below": pattern.gap_dir < 0,
+            "ema_gate_indices": list(pattern.trend_indices),
+            "long_all_above": pattern.trend_dir > 0 and pattern.trend_pass,
+            "short_all_below": pattern.trend_dir < 0 and pattern.trend_pass,
         }
         checklist["pattern"] = {
             **pattern.to_dict(),
             "reason_label": REASONS.get(pattern.reason, pattern.reason),
-            "gap_min_candles": cfg.gap_min_candles,
-            "gap_max_candles": cfg.gap_max_candles,
-            "gap_min_points": cfg.gap_min_points,
-            "gap_atr_multiple": cfg.gap_atr_multiple,
+            "trend_min_candles": cfg.trend_min_candles,
+            "trend_atr_multiple": cfg.trend_atr_multiple,
             "confirm_max_candles": cfg.confirm_max_candles,
-            "confirm_min_retrace": cfg.confirm_min_retrace,
             "confirm_max_retrace": cfg.confirm_max_retrace,
             "post_confirmation_hold_seconds": cfg.post_confirmation_hold_seconds,
             "live_candle_time": live_time,
@@ -648,14 +583,12 @@ class GapChaseStrategy(Strategy):
             return self._hold_result("Invalid tick", checklist, ema_last)
         if live_time <= pattern.last_candle_time:
             self.state = "WAIT_TRIGGER"
-            checklist["log"].append(
-                "Waiting for the live candle after the confirmation"
-            )
+            checklist["log"].append("Waiting for the live candle after the pullback")
             return self._hold_result(
                 "Waiting post-confirmation candle", checklist, ema_last
             )
         if self.last_signal_candle_time == pattern.last_candle_time:
-            checklist["log"].append("Signal already used for this pattern")
+            checklist["log"].append("Signal already used for this candle")
             return self._hold_result("Already signaled", checklist, ema_last)
 
         live_price = ask if pattern.side == SignalAction.BUY else bid
@@ -671,7 +604,7 @@ class GapChaseStrategy(Strategy):
             self.state = "WAIT_PATTERN"
             self._hold = None
             checklist["log"].append(
-                "Live price broke the pattern extreme before the trigger"
+                "Live price broke the pullback extreme before the trigger"
             )
             return self._hold_result("Pattern invalidated", checklist, ema_last)
         key = (pattern.last_candle_time, pattern.side.value, live_time)
@@ -716,10 +649,11 @@ class GapChaseStrategy(Strategy):
             pattern, plan["entry"], spread, ema_series, now_utc
         )
         plan["pattern"] = {
-            "gap_start_time": pattern.gap_start_time,
             "last_candle_time": pattern.last_candle_time,
-            "gap_span": round(pattern.gap_span, 4),
-            "retrace": round(pattern.confirm_retrace, 4),
+            "trend_candles": len(pattern.trend_indices),
+            "pullback_candles": len(pattern.pullback_indices),
+            "trend_span": round(pattern.trend_span, 4),
+            "retrace": round(pattern.pullback_retrace, 4),
             "atr": round(pattern.atr, 4),
         }
         checklist["trade"] = {

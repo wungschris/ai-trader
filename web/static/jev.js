@@ -133,8 +133,7 @@
             Number.isFinite(row?.pnl) && "Realized A$" + fmt(row.pnl)].filter(Boolean).join(" / ");
         el("record").textContent = row ? JSON.stringify(row, null, 2) : "No strategy entry has qualified yet.";
         const r = data.research;
-        el("comparison").textContent = `Scores selected ${r.jev.count} of ${r.dee2.count} measured strategy setups. Selected total ${fmt(r.jev_points)} points. Expected total for the same number drawn uniformly from all eligible setups: ${fmt(r.baseline_points)} points.`;
-        el("opening").textContent = `Two-candle setups after the NY opening range: ${r.two.count}, mean ${fmt(r.two.mean_points)} points. Of these, ${r.opening.count} crossed the opening range, mean ${fmt(r.opening.mean_points)} points.`;
+        el("comparison").textContent = `Scores selected ${r.jev.count} of ${r.dee2.count} measured setups. Selected total ${fmt(r.jev_points)} points; the same number drawn at random from all measured setups would expect ${fmt(r.baseline_points)} points.`;
         el("measurements").textContent = r.latest.length ? JSON.stringify(r.latest, null, 2) : "Awaiting setups.";
         renderModel();
     }
