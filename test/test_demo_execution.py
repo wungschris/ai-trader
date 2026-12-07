@@ -147,10 +147,18 @@ class ExecutionTests(unittest.TestCase):
         self.send.assert_not_called()
 
     def test_rejected_score_measured_without_order(self):
+        self.engine.settings.strategy.params["min_probability"] = 0.5
         self.score.return_value["probability"] = 0.49
         self.assertEqual(self.run_signal()["state"], "skipped")
         self.assertEqual(self.execution.research.report()["latest"][0]["score"], 0.49)
         self.send.assert_not_called()
+
+    def test_advisory_scores_do_not_block_entries(self):
+        self.engine.settings.strategy.params["min_probability"] = 0.0
+        self.score.return_value["probability"] = 0.2
+        row = self.run_signal()
+        self.assertEqual(row["state"], "filled")
+        self.assertEqual(row["score"], 0.2)
 
     def test_account_change_after_score(self):
         def switch(*args):
