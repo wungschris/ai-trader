@@ -554,7 +554,7 @@
         const trendCount = (pattern.trend_indices || []).length;
         const pullbackCount = (pattern.pullback_indices || []).length;
         const colour = pattern.trend_dir > 0 ? "green" : (pattern.trend_dir < 0 ? "red" : "mixed");
-        const trendState = inTrade ? "PASS" : pattern.trend_pass ? "PASS" : (reason === "trend_too_short" || reason === "trend_too_small" || reason === "no_trend" ? "FAIL" : "WAIT");
+        const trendState = inTrade ? "PASS" : pattern.trend_pass ? "PASS" : (reason === "trend_too_short" || reason === "trend_too_small" || reason === "trend_not_prominent" || reason === "no_trend" ? "FAIL" : "WAIT");
         const pullbackFail = reason === "pullback_too_deep" || reason === "pullback_too_long";
         const pullbackState = inTrade ? "PASS" : pattern.pullback_pass ? "PASS" : (pullbackFail ? "FAIL" : "WAIT");
         const holdTarget = Number(pattern.post_confirmation_hold_seconds);
@@ -581,6 +581,7 @@
             sections.push(section("1: TREND (a run of same-colour candles)", [
                 row("Run", trendCount ? `${trendCount} ${colour} candles in a row (need ${pattern.trend_min_candles ?? "--"})` : "No run yet", pattern.trend_pass === true ? true : (trendCount ? false : null)),
                 row("Run size vs recent candles", trendCount && pattern.atr > 0 ? `${formatNumber(pattern.trend_span / pattern.atr, 1)} typical candles (need ${formatNumber(pattern.trend_atr_multiple, 1)})` : "--", pattern.trend_pass === true ? true : (reason === "trend_too_small" ? false : null)),
+                row("Stands out vs the candles before it", trendCount && pattern.context_range > 0 ? `${formatNumber(pattern.trend_prominence * 100, 0)}% of the previous ${pattern.context_candles ?? "--"} candles' range${pattern.trend_prominence_required > 0 ? ` (need ${formatNumber(pattern.trend_prominence_required * 100, 0)}%)` : ""}` : "--", pattern.trend_pass === true ? true : (reason === "trend_not_prominent" ? false : null)),
                 row("Run from / to", trendCount ? `${formatNumber(pattern.trend_start)} -> ${formatNumber(pattern.trend_end)}` : "--")
             ]));
             sections.push(section("2: SMALL PULLBACK (opposite colour, gives back little)", [

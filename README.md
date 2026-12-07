@@ -58,8 +58,6 @@ The strategy in [core/strategies/gapchase.py](core/strategies/gapchase.py) reads
 3. **Resume.** The live quote passes the high (uptrend) or low (downtrend) of the last closed candle and holds for `post_confirmation_hold_seconds`. The trade goes with the run: buy after a green run, sell after a red run.
 4. **Plan.** Stop beyond the pullback extreme plus `stop_buffer_atr` typical candles, sized so the loss is at most `max_loss_pct` of the balance (x). Target `max_reward_multiple` times the stop distance (2x). Once price has moved `breakeven_after_r` stop distances in our favour, the stop moves to the entry. The execution layer repeats the trigger, 2x and x checks on the executable quote before `order_send`.
 
-**Grading the reads.** The dashboard link "Grade the last 20 trend reads" opens `/review`: the last setups the rules would have traded, numbered, with the run and pullback shaded and the result shown. Mark each one "good trend read" or "not a trend", add a note, and Submit. Verdicts land in `data/local_model/verdicts.jsonl`, which git tracks, so they can be read back and used to tune the rules. `python tools/trend_review.py --days 5 --count 20` writes the same page to `data/review/trends.html`.
-
 **Scoring.** Jev and the local model ([services/local_model.py](services/local_model.py), a regularised logistic regression over the setup features) each produce a probability. `score_mode` blends them with `jev_weight` and `local_weight`; `jev_required` can insist on Jev. Settled forward measurements become local-model samples, and the model refits itself when it has at least `local_model_min_samples` and only scores live setups once it beats the base rate out of sample.
 
 **Replay and tuning.** The replay in [services/backtest.py](services/backtest.py) walks cached M1 and tick history with the same hold, spread, risk, breakeven, daily-limit and financing rules. Run it from the repository root; the first run for a session downloads history from the connected terminal into `data/cache`.
@@ -67,10 +65,11 @@ The strategy in [core/strategies/gapchase.py](core/strategies/gapchase.py) reads
 ```powershell
 .\.venv\Scripts\python.exe toolsacktest.py --days 32
 .\.venv\Scripts\python.exe toolsacktest.py --days 32 --set trend_atr_multiple=3 --set confirm_max_candles=1
-.\.venv\Scripts\python.exe toolsacktest.py --days 32 --train --out dataeplay.json
+.\.venv\Scripts\python.exe toolsacktest.py --days 32 --train --out data
+eplay.json
 ```
 
-The visual rules have not been tuned for profit yet: the first replay of the preset over five sessions showed 51 setups with 8 targets, 14 breakeven exits and 29 stops (about -A$39 on A$1,000). The review page exists so the trend reads can be judged by eye first; tuning follows the verdicts.
+The preset is the most selective rule set from a replay of 144 combinations over the 32 sessions ending 5 December 2026: a run at least 4 typical candles tall that is at least as tall as the whole range of the 30 candles before it, exactly one pullback candle, and entry on the next break. No combination was profitable. This one lost least (17 trades, 4 targets, 3 breakeven, 10 stops, about -A$8 on A$1,000; +A$6 in the first 16 sessions, -A$14 in the last 16). Treat it as a demo forward test, not an edge.
 
 ## Adapting the app to another MT5 broker
 

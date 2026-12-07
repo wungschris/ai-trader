@@ -1,0 +1,20 @@
+{"id": "2026-12-04:BUY:2026-12-04T08:37:48.926000+00:00", "note": "after multiple green we have two red it is not a trend", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:BUY:2026-12-04T09:35:42.701000+00:00", "note": "after mulpile green we have two red not a trend", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T10:34:24.049000+00:00", "note": "it is ", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T11:10:35.252000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T11:43:03.502000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:SELL:2026-12-04T13:00:05.006000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T13:34:28.052000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T14:03:09.461000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:SELL:2026-12-04T14:21:17.373000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:SELL:2026-12-04T14:47:30.415000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:BUY:2026-12-04T14:57:08.736000+00:00", "note": "compaure to the sorounding trends the gap is not promient", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:BUY:2026-12-04T15:12:29.048000+00:00", "note": "the gap is not promient compare to it's soraouning", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:SELL:2026-12-04T16:09:39.407000+00:00", "note": "you see reds are not strong in between had some small greenish not good for the soruoung", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:SELL:2026-12-04T17:28:20.254000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:SELL:2026-12-04T18:01:27.441000+00:00", "note": "", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:SELL:2026-12-04T18:37:23.798000+00:00", "note": "we got two green after red gap ", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:BUY:2026-12-04T18:43:23.863000+00:00", "note": "we got unlucky", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "right"}
+{"id": "2026-12-04:BUY:2026-12-04T19:14:25.910000+00:00", "note": "we got two red after green not good", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:SELL:2026-12-04T19:27:04.806000+00:00", "note": "we have good trned not sure why we entered that bad check engee should be better ", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}
+{"id": "2026-12-04:SELL:2026-12-04T20:28:10.637000+00:00", "note": "very messy green red gap no good", "utc": "2026-12-07T15:08:40.793231+00:00", "verdict": "wrong"}

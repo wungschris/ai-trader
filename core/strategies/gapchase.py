@@ -50,6 +50,8 @@ class GapChaseConfig:
     trend_min_candles: int = 2
     trend_max_candles: int = 20
     trend_atr_multiple: float = 2.0
+    context_candles: int = 30
+    trend_prominence: float = 0.0
     doji_body_atr: float = 0.05
     confirm_max_candles: int = 2
     confirm_max_retrace: float = 0.6
@@ -106,6 +108,8 @@ class GapChaseConfig:
                     setattr(cfg.symbol_config, name, float(symbol_params[name]))
         cfg.trend_min_candles = max(1, cfg.trend_min_candles)
         cfg.trend_atr_multiple = max(0.0, cfg.trend_atr_multiple)
+        cfg.context_candles = max(0, cfg.context_candles)
+        cfg.trend_prominence = max(0.0, cfg.trend_prominence)
         cfg.trend_max_candles = max(cfg.trend_min_candles, cfg.trend_max_candles)
         cfg.confirm_max_candles = max(1, cfg.confirm_max_candles)
         cfg.resume_max_candles = max(0, cfg.resume_max_candles)
@@ -130,6 +134,8 @@ class Pattern:
     trend_end: float = 0.0
     trend_span: float = 0.0
     trend_required: float = 0.0
+    trend_prominence: float = 0.0
+    context_range: float = 0.0
     trend_pass: bool = False
     pullback_indices: list[int] = field(default_factory=list)
     pullback_extreme: float | None = None
@@ -147,7 +153,14 @@ class Pattern:
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["side"] = self.side.value if self.side else None
-        for key in ("atr", "trend_span", "trend_required", "pullback_retrace"):
+        for key in (
+            "atr",
+            "trend_span",
+            "trend_required",
+            "trend_prominence",
+            "context_range",
+            "pullback_retrace",
+        ):
             data[key] = round(float(data[key]), 5)
         return data
 
@@ -158,6 +171,7 @@ REASONS = {
     "no_trend": "No run of same-colour candles yet",
     "trend_too_short": "Run is too short to call it a trend",
     "trend_too_small": "Run is too small compared with recent candles",
+    "trend_not_prominent": "Run does not stand out from the candles before it",
     "trend_ready": "Trend run in place, waiting for a small pullback",
     "pullback_too_deep": "Pullback gave back too much of the run",
     "pullback_too_long": "Too many pullback candles, trend stalled",
@@ -271,6 +285,20 @@ def detect(
             return found
         if found.trend_span < found.trend_required:
             found.reason = "trend_too_small"
+            return found
+        first = found.trend_indices[0]
+        context = range(max(0, first - cfg.context_candles), first)
+        if len(context):
+            found.context_range = max(highs[j] for j in context) - min(
+                lows[j] for j in context
+            )
+            found.trend_prominence = found.trend_span / max(found.context_range, 1e-9)
+        if (
+            cfg.trend_prominence > 0
+            and len(context)
+            and found.trend_prominence < cfg.trend_prominence
+        ):
+            found.reason = "trend_not_prominent"
             return found
         found.trend_pass = True
         if not pullback:
@@ -565,6 +593,8 @@ class GapChaseStrategy(Strategy):
             "reason_label": REASONS.get(pattern.reason, pattern.reason),
             "trend_min_candles": cfg.trend_min_candles,
             "trend_atr_multiple": cfg.trend_atr_multiple,
+            "trend_prominence_required": cfg.trend_prominence,
+            "context_candles": cfg.context_candles,
             "confirm_max_candles": cfg.confirm_max_candles,
             "confirm_max_retrace": cfg.confirm_max_retrace,
             "post_confirmation_hold_seconds": cfg.post_confirmation_hold_seconds,

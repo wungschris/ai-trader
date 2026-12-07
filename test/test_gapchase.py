@@ -147,6 +147,19 @@ class DetectTests(TestCase):
         )
         self.assertEqual(small.reason, "trend_too_small")
 
+    def test_prominence_compares_the_run_with_the_candles_before_it(self):
+        cfg = GapChaseConfig.from_params(
+            {**PARAMS, "trend_prominence": 10.0, "context_candles": 20}
+        )
+        pattern = detect(*arrays(history([SMALL_RED])), cfg)
+        self.assertEqual(pattern.reason, "trend_not_prominent")
+        loose = GapChaseConfig.from_params(
+            {**PARAMS, "trend_prominence": 0.5, "context_candles": 20}
+        )
+        pattern = detect(*arrays(history([SMALL_RED])), loose)
+        self.assertEqual(pattern.phase, PHASE_ARMED)
+        self.assertGreater(pattern.trend_prominence, 0.5)
+
     def test_chop_has_no_trend(self):
         pattern = detect(*arrays(history(run=0)), GapChaseConfig.from_params(PARAMS))
         self.assertNotEqual(pattern.phase, PHASE_ARMED)
