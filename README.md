@@ -69,7 +69,7 @@ The strategy in [core/strategies/gapchase.py](core/strategies/gapchase.py) reads
 eplay.json
 ```
 
-The preset is the most selective rule set from a replay of 144 combinations over the 32 sessions ending 5 December 2026: a run at least 4 typical candles tall that is at least as tall as the whole range of the 30 candles before it, exactly one pullback candle, and entry on the next break. No combination was profitable. This one lost least (17 trades, 4 targets, 3 breakeven, 10 stops, about -A$8 on A$1,000; +A$6 in the first 16 sessions, -A$14 in the last 16). Treat it as a demo forward test, not an edge.
+The preset judges the trend only relative to the chart around it: a run of at least two same-colour candles covering at least 70% of the price range of the 20 candles before it, no fixed size rule, then exactly one opposite pullback candle and entry on the next break. Jev and local-model scores are recorded but do not block entries (`min_probability` 0); set it back to 0.5 to make them a gate. Replay over the 32 sessions ending 5 December 2026: 187 trades, 25% winners, about -A$52 on A$1,000 (both halves negative). The daily loss limit of 0.6% caps a bad day at about A$6. This is a demo forward test, not an edge.
 
 ## Adapting the app to another MT5 broker
 
