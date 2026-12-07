@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
+from core.broker_clock import broker_offset_seconds
+
 NEW_YORK = ZoneInfo("America/New_York")
 CACHE_DIR = Path("data/cache")
 BAR_FIELDS = ("time", "open", "high", "low", "close")
@@ -57,12 +59,15 @@ class HistoryStore:
     def __init__(
         self,
         symbol: str = "US30",
-        broker_offset_seconds: int = 7200,
+        broker_offset_seconds: int | None = None,
         cache_dir: Path = CACHE_DIR,
         terminal_path: str | None = None,
     ):
         self.symbol = symbol
-        self.offset = int(broker_offset_seconds)
+        # None follows the OANDA server clock (New York + 7 h) day by day.
+        self.fixed_offset = (
+            None if broker_offset_seconds is None else int(broker_offset_seconds)
+        )
         self.cache_dir = cache_dir
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.terminal_path = terminal_path
@@ -88,6 +93,11 @@ class HistoryStore:
             self._connected = False
 
     # endregion
+
+    def offset_for(self, day: date) -> int:
+        if self.fixed_offset is not None:
+            return self.fixed_offset
+        return broker_offset_seconds(datetime.combine(day, time(12), UTC))
 
     def _bars_path(self, timeframe: str, day: date) -> Path:
         return self.cache_dir / f"{self.symbol}_{timeframe}_{day.isoformat()}.npy"
@@ -132,15 +142,16 @@ class HistoryStore:
         mt5 = _mt5()
         tf = {"M1": mt5.TIMEFRAME_M1, "M5": mt5.TIMEFRAME_M5}[timeframe]
         begin = datetime.combine(day, time.min, UTC)
+        offset = self.offset_for(day)
         raw = mt5.copy_rates_range(
             self.symbol,
             tf,
-            begin + timedelta(seconds=self.offset),
-            begin + timedelta(days=1, seconds=self.offset),
+            begin + timedelta(seconds=offset),
+            begin + timedelta(days=1, seconds=offset),
         )
         out = np.zeros(0 if raw is None else len(raw), dtype=self._bar_dtype())
         if raw is not None and len(raw):
-            out["time"] = raw["time"].astype("i8") - self.offset
+            out["time"] = raw["time"].astype("i8") - offset
             for field in BAR_FIELDS[1:]:
                 out[field] = raw[field]
         if complete:
@@ -157,10 +168,11 @@ class HistoryStore:
         self.connect()
         mt5 = _mt5()
         begin = datetime.combine(day, time.min, UTC)
+        offset = self.offset_for(day)
         raw = mt5.copy_ticks_range(
             self.symbol,
-            begin + timedelta(seconds=self.offset),
-            begin + timedelta(days=1, seconds=self.offset),
+            begin + timedelta(seconds=offset),
+            begin + timedelta(days=1, seconds=offset),
             mt5.COPY_TICKS_ALL,
         )
         if raw is None or not len(raw):
@@ -170,7 +182,7 @@ class HistoryStore:
             }
         else:
             valid = (raw["bid"] > 0) & (raw["ask"] >= raw["bid"])
-            ms = raw["time_msc"][valid].astype("i8") - self.offset * 1000
+            ms = raw["time_msc"][valid].astype("i8") - offset * 1000
             bid = raw["bid"][valid].astype("f8")
             ask = raw["ask"][valid].astype("f8")
             order = np.argsort(ms, kind="stable")

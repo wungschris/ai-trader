@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from services.engine import TradingEngine
 
 MAGIC = 308814
+TIMEFRAME_SECONDS = {"M1": 60, "M5": 300, "M15": 900, "M30": 1800, "H1": 3600}
 SERVER = "OANDA_AU-Demo-1"
 UI_TEST = "Dashboard order test"
 QUESTION = (
@@ -36,6 +37,12 @@ QUESTION = (
     "colour, and a live trigger as the run resumes. What is the "
     "probability the executable exit quote reaches the planned target before the stop, the "
     "time stop and the financing safeguard at financing_exit_utc? Use only the supplied observations."
+)
+GAP_FADE_QUESTION = (
+    "The supplied US30 setup fades the overnight gap at the 09:30 New York cash open: the plan "
+    "trades back toward the previous 16:00 close, with a stop 2.5 gap sizes beyond the open and a "
+    "15:30 New York time exit. What is the probability the executable exit quote reaches the "
+    "planned target before the stop and the time stop? Use only the supplied observations."
 )
 SCORE_MODES = ("blend", "jev", "local")
 
@@ -348,8 +355,9 @@ class DemoExecution:
             raise RuntimeError("Engine stopping")
         if not engine.scheduler.is_allowed(now):
             raise RuntimeError("Financing safeguard active")
+        period = TIMEFRAME_SECONDS.get(str(params.get("timeframe", "M1")).upper(), 60)
         if not fresh(tick, now) or (
-            not ui_test and int(tick.timestamp.timestamp()) // 60 != bar // 60
+            not ui_test and int(tick.timestamp.timestamp()) // period != bar // period
         ):
             raise RuntimeError("Quote expired or signal candle changed")
         if (
@@ -399,7 +407,12 @@ class DemoExecution:
                 )
         else:
             trigger = plan.get("trigger_level")
-            if trigger is not None:
+            limit = plan.get("entry_limit")
+            if limit is not None:
+                # Fades: refuse a fill once the move we are fading has mostly reverted.
+                if price > limit if buy else price < limit:
+                    raise RuntimeError("Entry limit passed: the gap has mostly filled")
+            elif trigger is not None:
                 if price <= trigger if buy else price >= trigger:
                     raise RuntimeError("Trigger level lost")
             else:
@@ -542,7 +555,12 @@ class DemoExecution:
             jev_label = "jev unavailable"
             if self.key:
                 try:
-                    answer = score_candidate(self.key, state, QUESTION)
+                    question = (
+                        GAP_FADE_QUESTION
+                        if plan.get("entry_mode") == "gap_fade"
+                        else QUESTION
+                    )
+                    answer = score_candidate(self.key, state, question)
                     jev_score = answer["probability"]
                     jev_label = str(answer["model"])
                 except (

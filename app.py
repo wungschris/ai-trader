@@ -17,6 +17,7 @@ from api.routes import router as api_router
 from api.stream import router as stream_router
 from core.live_broker import LiveBroker
 from core.logging_utils import InMemoryLogStore, configure_logging
+from core.broker_clock import parse_offset_setting
 from core.models import SettingsStore
 from core.mt5_client import MT5Client
 from core.risk import RiskManager
@@ -57,8 +58,8 @@ def create_app() -> FastAPI:
     settings_store = SettingsStore(preset, preset.parent)
     engine = _build_engine(settings_store, log_store, logger)
     engine.monitor = PaperMonitor(engine.settings)
-    engine.mt5_client.broker_time_offset = int(
-        engine.settings.strategy.params["broker_time_offset_seconds"]
+    engine.mt5_client.broker_time_offset = parse_offset_setting(
+        engine.settings.strategy.params.get("broker_time_offset_seconds", "auto")
     )
     execution = DemoExecution(engine.monitor.version)
     execution.research = Outcomes(engine.monitor.version)

@@ -1,6 +1,6 @@
 # US30 demo trader for OANDA MetaTrader 5
 
-This Windows app connects to an open MetaTrader 5 (MT5) desktop terminal, watches OANDA's US30 index contract, and shows its decisions in a local web dashboard. **Starting the app starts the trading engine.** When the Gap Chase pattern arms and the blended Jev and local-model score qualifies, it can send an order with a stop and target to your OANDA **demo** account. Every order keeps the planned loss within 0.3% of the balance and the target within twice the stop distance. The dashboard also has a button that places a minimum-size demo order and requests its immediate close.
+This Windows app connects to an open MetaTrader 5 (MT5) desktop terminal, watches OANDA's US30 index contract, and shows its decisions in a local web dashboard. **Starting the app starts the trading engine.** Once a day, at the 09:30 New York open, the GapFade strategy checks the overnight gap. If the gap qualifies and a Jev or local-model score is available, it can send an order with a stop and target to your OANDA **demo** account. Every order keeps the planned loss within 0.3% of the balance. The dashboard also has a button that places a minimum-size demo order and requests its immediate close.
 
 ## Does the supplied configuration match your account?
 
@@ -11,7 +11,7 @@ This Windows app connects to an open MetaTrader 5 (MT5) desktop terminal, watche
 | Symbol in Market Watch | `US30` |
 | MT5 executable | `C:\Program Files\OANDA MetaTrader 5 Terminal\terminal64.exe` |
 | Strategy entries | Whenever OANDA US30 is tradable and the financing safeguard permits entry |
-| Strategy | `gapchase`: trend run, small pullback, resume (see [How the Gap Chase strategy trades](#how-the-gap-chase-strategy-trades)) |
+| Strategy | `gapfade`: fade a modest overnight gap at the 09:30 New York open (see [How the GapFade strategy trades](#how-the-gapfade-strategy-trades)) |
 
 The app loads [the locked US30 preset](config/saved_configs/US30.json) each time it starts. If only your OANDA installation directory differs, edit `strategy.params.terminal_path` in that file. For a different server, account currency, or instrument, see [Adapting the app to another MT5 broker](#adapting-the-app-to-another-mt5-broker) before launching it.
 
@@ -42,34 +42,58 @@ The app loads [the locked US30 preset](config/saved_configs/US30.json) each time
 ## What to look for on the dashboard
 
 - **Connection & Account** shows the balance, currency, latest heartbeat, and upcoming financing exit in your local time. The broker market indicator infers activity from quotes. MT5's order response determines whether the broker accepts a trade.
-- **US30 broker orders** shows the strategy decision, the Jev score, the local model score, the blended score, the order response, and available deal IDs. The **Gap Chase checklist** on the Symbol Monitor tracks the four steps live: trend, pullback, resume, plan. The chart shades the trend run (G) and the pullback candles (C) and draws the trigger, stop and target levels once the pattern is armed.
+- **US30 broker orders** shows the strategy decision, the Jev score, the local model score, the blended score, the order response, and available deal IDs. The **gap-fade checklist** on the Symbol Monitor tracks today's four steps live: gap size, market regime, the 09:30 entry window (shown in your local time) and the plan. The 5-minute chart shades today's cash session and draws today's open (OPEN), the target at yesterday's close (TP) and the stop (SL).
+- **Why this strategy: backtest evidence** shows the backtest behind the rule: win rate, average result per trade, profit factor, drawdown, tuning versus unseen months, an equity curve, a month-by-month grid, what your balance allows, and a tick-level check on real OANDA quotes. It reads `data/research/gapfade_evidence.json`. Rebuild it with `python tools/gapfade_backtest.py` or the dashboard's replay button.
 - **Scoring and risk checks** run on the proposed order. The blended score must reach 50% for a fresh quote and final checks. On an A$1,000 balance, the 0.3% cap budgets up to A$3 of planned stop loss, and the target may not be further than twice the stop distance. MT5 values the loss in account currency, and the app rounds volume down to a valid lot size. Slippage can increase the realized loss. The absolute spread ceiling is 5 US30 index points, and the preset also skips entries whose spread exceeds 20% of the stop distance. The preset caps volume at 0.10 lots, blocks new entries when US30 already has a position or pending order, and applies daily loss and profit limits of 0.6% and 1.2%.
 - **Exits** use the strategy stop and target sent to MT5. Once price is one stop distance in profit the engine moves the stop to the entry price. It can also close a position at market after `max_hold_minutes` (off in the preset). Five minutes before the OANDA 5 pm New York financing cutoff, the app blocks entries and requests a close for any remaining strategy position. The deadline follows US daylight saving. Keep the engine and MT5 connected for those closes. A fill requires an executable broker quote. For announced early closes, enter the broker date and New York closing time in `scheduler.oanda_early_closes_new_york` and reload the preset. [OANDA financing](https://www.oanda.com/au-en/trading/financing-costs/) and [Holiday hours](https://www.oanda.com/au-en/trading/holiday-trading-hours/)
 - **Local model and replay** lets you replay recent cached sessions from the dashboard, optionally feeding the settled replay trades to the local model, and retrain the model on demand. The panel reports the model's cross-validated skill; the model only scores live setups once it beats the base rate out of sample. Every sample and every fit is also written to `data/local_model/samples.jsonl` and `data/local_model/model.json`, which git tracks; a fresh clone restores the samples from there. Run `python tools/archive_model.py` to commit and push the archive to GitHub as wungschris (it uses `github_key` from `.env`).
 - **Run demo order test** sends a minimum-volume buy with protective levels, then requests its close. This explicit button bypasses the strategy and scoring requirements. It still requires the bound demo account, a fresh quote, acceptable spread and risk, and broker permission. Look for **both** the entry and exit deal in **Live Logs**, then confirm the position is closed in MT5.
 - **Performance, decisions and locked settings** opens the [history page](http://127.0.0.1:8000/history). Broker deals have tickets and realized results. The forward comparisons use observed quotes to evaluate alternative setups. The local SQLite files under `data/` retain the execution ledger, account binding, and version history across restarts.
 
-## How the Gap Chase strategy trades
+## How the GapFade strategy trades
 
-The strategy in [core/strategies/gapchase.py](core/strategies/gapchase.py) reads closed M1 candles the way the reference charts are drawn. There is no moving average; the only measurement is "how big is this compared with the recent candles".
+The strategy is in [core/strategies/gapfade.py](core/strategies/gapfade.py). It runs on 5-minute candles and makes one decision per day. All times are New York.
 
-1. **Trend.** A run of candles of the same colour (dojis inside the run are allowed): at least `trend_min_candles` long and at least `trend_atr_multiple` typical candle ranges tall, where a typical candle is the average true range over the last `atr_period` candles on the chart. Green run means up, red run means down.
-2. **Small pullback.** One to `confirm_max_candles` candles of the opposite colour that give back at most `confirm_max_retrace` of the run. Up to `resume_max_candles` candles of the trend colour may already have closed after it.
-3. **Resume.** The live quote passes the high (uptrend) or low (downtrend) of the last closed candle and holds for `post_confirmation_hold_seconds`. The trade goes with the run: buy after a green run, sell after a red run.
-4. **Plan.** Stop beyond the pullback extreme plus `stop_buffer_atr` typical candles, sized so the loss is at most `max_loss_pct` of the balance (x). Target `max_reward_multiple` times the stop distance (2x). Once price has moved `breakeven_after_r` stop distances in our favour, the stop moves to the entry. The execution layer repeats the trigger, 2x and x checks on the executable quote before `order_send`.
+1. **Gap.** Compare today's 09:30 open with the previous session's last cash close (the 15:55 bar). Trade only gaps between `gap_min_pct` (0.05%) and `gap_max_pct` (0.6%) of price. Smaller gaps are eaten by the spread, and larger gaps tend to keep going.
+2. **Regime.** The 5-day RSI of cash closes must be at least `rsi_min` (40). Right after a sell-off, fades fail. In the backtest, an RSI below 30 lost 0.22R per trade.
+3. **Entry.** Enter only within the first `entry_window_minutes` (5) after 09:30, and only while at least half the gap is still open. Sell a gap up and buy a gap down.
+4. **Exit.** The target is yesterday's close (`fill` 1.0). The stop is `stop_gap` (2.5) gap sizes beyond the open. Anything still open closes at `exit_time_ny` (15:30). There is no breakeven move.
+5. **Size.** The stop loses at most 0.3% of the balance. If even 0.01 lot would lose more, the day is skipped.
 
-**Scoring.** Jev and the local model ([services/local_model.py](services/local_model.py), a regularised logistic regression over the setup features) each produce a probability. `score_mode` blends them with `jev_weight` and `local_weight`; `jev_required` can insist on Jev. Settled forward measurements become local-model samples, and the model refits itself when it has at least `local_model_min_samples` and only scores live setups once it beats the base rate out of sample.
+**Evidence.** The backtest used OANDA US30 5-minute bars from 15 July 2025 to 7 December 2026: 349 sessions with real spreads and slippage, counting the stop whenever a bar touched both levels.
 
-**Replay and tuning.** The replay in [services/backtest.py](services/backtest.py) walks cached M1 and tick history with the same hold, spread, risk, breakeven, daily-limit and financing rules. Run it from the repository root; the first run for a session downloads history from the connected terminal into `data/cache`.
+| Measure | Result |
+| --- | --- |
+| Trades | 169 (about 10 a month) |
+| Winners | 70% |
+| Average result | +0.06R per trade |
+| Profit factor | 1.58 |
+| Worst drawdown | −3.5R |
+| Tuning months (before June 2026) | 69% winners, +0.04R |
+| Unseen months (from June 2026) | 71% winners, +0.10R |
+| Tick-level check (9 trades since November) | 6 winners, about 0R in total |
+
+This is a high win rate with a small edge per trade, and losing months happen: November 2025 and September 2026 lost about 2–3R each.
+
+**Balance.** At 0.3% risk, the 0.01 lot minimum needs about A$3,800 to take every setup. The median setup needs about A$1,450. On A$1,000 the engine skips about two thirds of setups (the wider stops), and the backtest made only +0.7% over the period.
+
+**Research tools.** Run these from the repository root.
 
 ```powershell
-.\.venv\Scripts\python.exe toolsacktest.py --days 32
-.\.venv\Scripts\python.exe toolsacktest.py --days 32 --set trend_atr_multiple=3 --set confirm_max_candles=1
-.\.venv\Scripts\python.exe toolsacktest.py --days 32 --train --out data
-eplay.json
+.\.venv\Scripts\python.exe tools\edge_study.py --download   # pull M5/M1 bars, test 7 rule families, tune before 2026-06-01, judge after
+.\.venv\Scripts\python.exe tools\gapfade_backtest.py         # rebuild the evidence the dashboard shows
 ```
 
-The preset judges the trend only relative to the chart around it: a run of at least two same-colour candles covering at least 70% of the price range of the 20 candles before it, no fixed size rule, then exactly one opposite pullback candle and entry on the next break. Jev and local-model scores are recorded but do not block entries (`min_probability` 0); set it back to 0.5 to make them a gate. Replay over the 32 sessions ending 5 December 2026: 187 trades, 25% winners, about -A$52 on A$1,000 (both halves negative). The daily loss limit of 0.6% caps a bad day at about A$6. This is a demo forward test, not an edge.
+[services/edge_research.py](services/edge_research.py) holds the rule families that were tested: gap fade, opening overreaction fade, VWAP fade, noise-area fade, failed opening-range breakout, RSI(2) and prior-day high/low rejection.
+- Only the gap fade held up both before and after the split across a stable region of its settings.
+- The VWAP and prior-day rules had one lucky setting each.
+- The rest lost after costs.
+
+The study's results are in `data/research/edge_study.json`.
+
+**Server clock.** The OANDA server clock is New York time + 7 hours: GMT+2 in winter and GMT+3 while the US is on daylight saving. `broker_time_offset_seconds` is now `"auto"`, which follows that rule; the old fixed 7200 was an hour off from March to November. Tick and bar files cached before 2 November 2026 were written with the fixed offset, so `tools/gapfade_backtest.py` ignores them.
+
+The previous strategy, Gap Chase ([core/strategies/gapchase.py](core/strategies/gapchase.py)), is still available as `"name": "gapchase"`. Over 32 sessions it won about 25% of trades and lost money.
 
 ## Adapting the app to another MT5 broker
 

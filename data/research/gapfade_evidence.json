@@ -1,0 +1,4214 @@
+{
+ "summary": {
+  "strategy": "gapfade",
+  "generated_utc": "2026-12-07T23:36:11+00:00",
+  "rule": {
+   "gap_pct": [
+    0.05,
+    0.6
+   ],
+   "rsi_min": 40.0,
+   "fill": 1.0,
+   "stop_gap": 2.5,
+   "exit_time_ny": "15:30"
+  },
+  "period": [
+   "2025-07-15",
+   "2026-12-07"
+  ],
+  "sessions": 349,
+  "trades": 169,
+  "trades_per_month": 10.1,
+  "win_rate": 0.698,
+  "avg_r": 0.062,
+  "profit_factor": 1.58,
+  "max_drawdown_r": -3.48,
+  "avg_win_r": 0.368,
+  "avg_loss_r": -0.646,
+  "t_stat": 1.56,
+  "train": {
+   "until": "2026-06-01",
+   "n": 111,
+   "win_rate": 0.694,
+   "avg_r": 0.04,
+   "sum_r": 4.43,
+   "avg_win_r": 0.37,
+   "avg_loss_r": -0.706,
+   "profit_factor": 1.31,
+   "points": 1996.5,
+   "worst_day_r": -1.0,
+   "max_drawdown_r": -3.39,
+   "t_stat": 0.77
+  },
+  "test": {
+   "from": "2026-06-01",
+   "n": 58,
+   "win_rate": 0.707,
+   "avg_r": 0.104,
+   "sum_r": 6.04,
+   "avg_win_r": 0.365,
+   "avg_loss_r": -0.525,
+   "profit_factor": 2.27,
+   "points": 3179.3,
+   "worst_day_r": -1.0,
+   "max_drawdown_r": -3.48,
+   "t_stat": 1.71
+  },
+  "monthly": [
+   {
+    "month": "2025-07",
+    "n": 4,
+    "win_rate": 0.75,
+    "avg_r": 0.172,
+    "sum_r": 0.69
+   },
+   {
+    "month": "2025-08",
+    "n": 14,
+    "win_rate": 0.643,
+    "avg_r": -0.025,
+    "sum_r": -0.35
+   },
+   {
+    "month": "2025-09",
+    "n": 14,
+    "win_rate": 0.643,
+    "avg_r": -0.079,
+    "sum_r": -1.11
+   },
+   {
+    "month": "2025-10",
+    "n": 13,
+    "win_rate": 0.769,
+    "avg_r": 0.188,
+    "sum_r": 2.45
+   },
+   {
+    "month": "2025-11",
+    "n": 7,
+    "win_rate": 0.429,
+    "avg_r": -0.405,
+    "sum_r": -2.83
+   },
+   {
+    "month": "2025-12",
+    "n": 13,
+    "win_rate": 0.769,
+    "avg_r": 0.202,
+    "sum_r": 2.62
+   },
+   {
+    "month": "2026-01",
+    "n": 10,
+    "win_rate": 0.6,
+    "avg_r": -0.02,
+    "sum_r": -0.2
+   },
+   {
+    "month": "2026-02",
+    "n": 10,
+    "win_rate": 0.8,
+    "avg_r": 0.161,
+    "sum_r": 1.61
+   },
+   {
+    "month": "2026-03",
+    "n": 2,
+    "win_rate": 0.5,
+    "avg_r": -0.304,
+    "sum_r": -0.61
+   },
+   {
+    "month": "2026-04",
+    "n": 11,
+    "win_rate": 0.818,
+    "avg_r": 0.22,
+    "sum_r": 2.42
+   },
+   {
+    "month": "2026-05",
+    "n": 13,
+    "win_rate": 0.692,
+    "avg_r": -0.019,
+    "sum_r": -0.25
+   },
+   {
+    "month": "2026-06",
+    "n": 14,
+    "win_rate": 0.714,
+    "avg_r": 0.102,
+    "sum_r": 1.43
+   },
+   {
+    "month": "2026-07",
+    "n": 7,
+    "win_rate": 0.857,
+    "avg_r": 0.335,
+    "sum_r": 2.35
+   },
+   {
+    "month": "2026-08",
+    "n": 10,
+    "win_rate": 0.8,
+    "avg_r": 0.259,
+    "sum_r": 2.59
+   },
+   {
+    "month": "2026-09",
+    "n": 7,
+    "win_rate": 0.286,
+    "avg_r": -0.319,
+    "sum_r": -2.24
+   },
+   {
+    "month": "2026-10",
+    "n": 10,
+    "win_rate": 0.8,
+    "avg_r": 0.118,
+    "sum_r": 1.18
+   },
+   {
+    "month": "2026-11",
+    "n": 6,
+    "win_rate": 0.667,
+    "avg_r": 0.091,
+    "sum_r": 0.54
+   },
+   {
+    "month": "2026-12",
+    "n": 4,
+    "win_rate": 0.75,
+    "avg_r": 0.047,
+    "sum_r": 0.19
+   }
+  ],
+  "tick_check": {
+   "days": 9,
+   "n": 9,
+   "wins": 6,
+   "sum_r": -0.01,
+   "rows": [
+    {
+     "day": "2026-11-05",
+     "side": "SELL",
+     "gap_pct": 0.519,
+     "entry": 53673.8,
+     "exit": 53402.3,
+     "outcome": "target",
+     "pnl_points": 271.5,
+     "r": 0.389,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-11-10",
+     "side": "BUY",
+     "gap_pct": 0.39,
+     "entry": 52213.7,
+     "exit": 52193.6,
+     "outcome": "time",
+     "pnl_points": -20.1,
+     "r": -0.039,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-11-11",
+     "side": "SELL",
+     "gap_pct": 0.197,
+     "entry": 52334.6,
+     "exit": 52233.1,
+     "outcome": "target",
+     "pnl_points": 101.5,
+     "r": 0.392,
+     "spread": 4.5
+    },
+    {
+     "day": "2026-11-13",
+     "side": "SELL",
+     "gap_pct": 0.378,
+     "entry": 52504.5,
+     "exit": 52315.0,
+     "outcome": "target",
+     "pnl_points": 189.5,
+     "r": 0.376,
+     "spread": 4.5
+    },
+    {
+     "day": "2026-11-16",
+     "side": "BUY",
+     "gap_pct": 0.052,
+     "entry": 52342.3,
+     "exit": 52270.8,
+     "outcome": "stop",
+     "pnl_points": -71.5,
+     "r": -1.013,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-11-30",
+     "side": "SELL",
+     "gap_pct": 0.359,
+     "entry": 50958.6,
+     "exit": 50816.1,
+     "outcome": "target",
+     "pnl_points": 142.5,
+     "r": 0.287,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-12-01",
+     "side": "SELL",
+     "gap_pct": 0.163,
+     "entry": 50889.7,
+     "exit": 50815.2,
+     "outcome": "target",
+     "pnl_points": 74.5,
+     "r": 0.345,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-12-02",
+     "side": "SELL",
+     "gap_pct": 0.101,
+     "entry": 51056.0,
+     "exit": 51160.5,
+     "outcome": "stop",
+     "pnl_points": -104.5,
+     "r": -1.01,
+     "spread": 3.5
+    },
+    {
+     "day": "2026-12-04",
+     "side": "SELL",
+     "gap_pct": 0.209,
+     "entry": 51260.6,
+     "exit": 51181.1,
+     "outcome": "target",
+     "pnl_points": 79.5,
+     "r": 0.264,
+     "spread": 3.5
+    }
+   ]
+  },
+  "balance_needed_for_all_trades": 3780.0,
+  "balance_needed_for_median_trade": 1452.0,
+  "accounts": {
+   "999.93": {
+    "start": 999.93,
+    "end": 1006.88,
+    "return_pct": 0.7,
+    "taken": 53,
+    "skipped_unaffordable": 116,
+    "max_drawdown_pct": -0.66
+   },
+   "5000.00": {
+    "start": 5000.0,
+    "end": 5106.53,
+    "return_pct": 2.13,
+    "taken": 169,
+    "skipped_unaffordable": 0,
+    "max_drawdown_pct": -0.96
+   },
+   "10000.00": {
+    "start": 10000.0,
+    "end": 10239.16,
+    "return_pct": 2.39,
+    "taken": 169,
+    "skipped_unaffordable": 0,
+    "max_drawdown_pct": -1.15
+   }
+  },
+  "curve": [
+   {
+    "day": "2025-07-23",
+    "equity": 9988.73
+   },
+   {
+    "day": "2025-07-25",
+    "equity": 9994.07
+   },
+   {
+    "day": "2025-07-28",
+    "equity": 9999.89
+   },
+   {
+    "day": "2025-07-29",
+    "equity": 10004.19
+   },
+   {
+    "day": "2025-08-07",
+    "equity": 10014.54
+   },
+   {
+    "day": "2025-08-08",
+    "equity": 9986.68
+   },
+   {
+    "day": "2025-08-11",
+    "equity": 9992.48
+   },
+   {
+    "day": "2025-08-13",
+    "equity": 9975.83
+   },
+   {
+    "day": "2025-08-14",
+    "equity": 9986.22
+   },
+   {
+    "day": "2025-08-18",
+    "equity": 9989.01
+   },
+   {
+    "day": "2025-08-19",
+    "equity": 9963.0
+   },
+   {
+    "day": "2025-08-20",
+    "equity": 9969.48
+   },
+   {
+    "day": "2025-08-21",
+    "equity": 9971.72
+   },
+   {
+    "day": "2025-08-25",
+    "equity": 9953.31
+   },
+   {
+    "day": "2025-08-26",
+    "equity": 9959.65
+   },
+   {
+    "day": "2025-08-27",
+    "equity": 9962.54
+   },
+   {
+    "day": "2025-08-28",
+    "equity": 9968.13
+   },
+   {
+    "day": "2025-08-29",
+    "equity": 9966.88
+   },
+   {
+    "day": "2025-09-03",
+    "equity": 9977.15
+   },
+   {
+    "day": "2025-09-08",
+    "equity": 9982.21
+   },
+   {
+    "day": "2025-09-10",
+    "equity": 9963.83
+   },
+   {
+    "day": "2025-09-11",
+    "equity": 9936.44
+   },
+   {
+    "day": "2025-09-12",
+    "equity": 9920.83
+   },
+   {
+    "day": "2025-09-15",
+    "equity": 9926.6
+   },
+   {
+    "day": "2025-09-17",
+    "equity": 9899.51
+   },
+   {
+    "day": "2025-09-19",
+    "equity": 9910.56
+   },
+   {
+    "day": "2025-09-22",
+    "equity": 9921.13
+   },
+   {
+    "day": "2025-09-23",
+    "equity": 9902.52
+   },
+   {
+    "day": "2025-09-24",
+    "equity": 9909.92
+   },
+   {
+    "day": "2025-09-25",
+    "equity": 9920.12
+   },
+   {
+    "day": "2025-09-29",
+    "equity": 9931.07
+   },
+   {
+    "day": "2025-09-30",
+    "equity": 9938.03
+   },
+   {
+    "day": "2025-10-01",
+    "equity": 9948.95
+   },
+   {
+    "day": "2025-10-03",
+    "equity": 9930.52
+   },
+   {
+    "day": "2025-10-06",
+    "equity": 9940.22
+   },
+   {
+    "day": "2025-10-07",
+    "equity": 9951.17
+   },
+   {
+    "day": "2025-10-08",
+    "equity": 9961.51
+   },
+   {
+    "day": "2025-10-15",
+    "equity": 9973.08
+   },
+   {
+    "day": "2025-10-16",
+    "equity": 9982.29
+   },
+   {
+    "day": "2025-10-23",
+    "equity": 9988.11
+   },
+   {
+    "day": "2025-10-24",
+    "equity": 9975.8
+   },
+   {
+    "day": "2025-10-27",
+    "equity": 9975.29
+   },
+   {
+    "day": "2025-10-29",
+    "equity": 9986.09
+   },
+   {
+    "day": "2025-10-30",
+    "equity": 9996.92
+   },
+   {
+    "day": "2025-10-31",
+    "equity": 10007.04
+   },
+   {
+    "day": "2025-11-03",
+    "equity": 10014.34
+   },
+   {
+    "day": "2025-11-11",
+    "equity": 9996.49
+   },
+   {
+    "day": "2025-11-12",
+    "equity": 9966.68
+   },
+   {
+    "day": "2025-11-13",
+    "equity": 9937.91
+   },
+   {
+    "day": "2025-11-17",
+    "equity": 9948.8
+   },
+   {
+    "day": "2025-11-25",
+    "equity": 9960.43
+   },
+   {
+    "day": "2025-11-26",
+    "equity": 9931.01
+   },
+   {
+    "day": "2025-12-01",
+    "equity": 9930.05
+   },
+   {
+    "day": "2025-12-02",
+    "equity": 9940.61
+   },
+   {
+    "day": "2025-12-03",
+    "equity": 9947.86
+   },
+   {
+    "day": "2025-12-08",
+    "equity": 9952.43
+   },
+   {
+    "day": "2025-12-10",
+    "equity": 9957.46
+   },
+   {
+    "day": "2025-12-11",
+    "equity": 9928.09
+   },
+   {
+    "day": "2025-12-12",
+    "equity": 9937.01
+   },
+   {
+    "day": "2025-12-15",
+    "equity": 9946.51
+   },
+   {
+    "day": "2025-12-16",
+    "equity": 9957.23
+   },
+   {
+    "day": "2025-12-17",
+    "equity": 9968.09
+   },
+   {
+    "day": "2025-12-18",
+    "equity": 9978.93
+   },
+   {
+    "day": "2025-12-23",
+    "equity": 9990.3
+   },
+   {
+    "day": "2025-12-29",
+    "equity": 9985.97
+   },
+   {
+    "day": "2026-01-06",
+    "equity": 9995.61
+   },
+   {
+    "day": "2026-01-07",
+    "equity": 10006.17
+   },
+   {
+    "day": "2026-01-08",
+    "equity": 10016.11
+   },
+   {
+    "day": "2026-01-12",
+    "equity": 10024.6
+   },
+   {
+    "day": "2026-01-13",
+    "equity": 10029.28
+   },
+   {
+    "day": "2026-01-14",
+    "equity": 10033.55
+   },
+   {
+    "day": "2026-01-15",
+    "equity": 10006.97
+   },
+   {
+    "day": "2026-01-22",
+    "equity": 10006.72
+   },
+   {
+    "day": "2026-01-23",
+    "equity": 10001.47
+   },
+   {
+    "day": "2026-01-26",
+    "equity": 9972.63
+   },
+   {
+    "day": "2026-02-03",
+    "equity": 9983.45
+   },
+   {
+    "day": "2026-02-04",
+    "equity": 9995.18
+   },
+   {
+    "day": "2026-02-05",
+    "equity": 9981.13
+   },
+   {
+    "day": "2026-02-09",
+    "equity": 9991.34
+   },
+   {
+    "day": "2026-02-10",
+    "equity": 9962.56
+   },
+   {
+    "day": "2026-02-11",
+    "equity": 9972.66
+   },
+   {
+    "day": "2026-02-12",
+    "equity": 9983.43
+   },
+   {
+    "day": "2026-02-20",
+    "equity": 9993.48
+   },
+   {
+    "day": "2026-02-23",
+    "equity": 10003.45
+   },
+   {
+    "day": "2026-02-26",
+    "equity": 10013.23
+   },
+   {
+    "day": "2026-03-26",
+    "equity": 10021.41
+   },
+   {
+    "day": "2026-03-27",
+    "equity": 9996.17
+   },
+   {
+    "day": "2026-04-01",
+    "equity": 9995.13
+   },
+   {
+    "day": "2026-04-06",
+    "equity": 10005.89
+   },
+   {
+    "day": "2026-04-07",
+    "equity": 9979.75
+   },
+   {
+    "day": "2026-04-09",
+    "equity": 9990.24
+   },
+   {
+    "day": "2026-04-14",
+    "equity": 9994.38
+   },
+   {
+    "day": "2026-04-15",
+    "equity": 10005.86
+   },
+   {
+    "day": "2026-04-16",
+    "equity": 10017.37
+   },
+   {
+    "day": "2026-04-20",
+    "equity": 10027.39
+   },
+   {
+    "day": "2026-04-21",
+    "equity": 10036.08
+   },
+   {
+    "day": "2026-04-23",
+    "equity": 10045.84
+   },
+   {
+    "day": "2026-04-29",
+    "equity": 10052.65
+   },
+   {
+    "day": "2026-05-01",
+    "equity": 10062.48
+   },
+   {
+    "day": "2026-05-04",
+    "equity": 10037.88
+   },
+   {
+    "day": "2026-05-05",
+    "equity": 10031.82
+   },
+   {
+    "day": "2026-05-07",
+    "equity": 10042.42
+   },
+   {
+    "day": "2026-05-08",
+    "equity": 10052.65
+   },
+   {
+    "day": "2026-05-11",
+    "equity": 10057.31
+   },
+   {
+    "day": "2026-05-12",
+    "equity": 10028.05
+   },
+   {
+    "day": "2026-05-13",
+    "equity": 10035.47
+   },
+   {
+    "day": "2026-05-19",
+    "equity": 10035.54
+   },
+   {
+    "day": "2026-05-21",
+    "equity": 10045.67
+   },
+   {
+    "day": "2026-05-27",
+    "equity": 10025.36
+   },
+   {
+    "day": "2026-05-28",
+    "equity": 10036.8
+   },
+   {
+    "day": "2026-05-29",
+    "equity": 10044.73
+   },
+   {
+    "day": "2026-06-01",
+    "equity": 10055.8
+   },
+   {
+    "day": "2026-06-02",
+    "equity": 10063.93
+   },
+   {
+    "day": "2026-06-03",
+    "equity": 10056.8
+   },
+   {
+    "day": "2026-06-05",
+    "equity": 10068.0
+   },
+   {
+    "day": "2026-06-08",
+    "equity": 10038.46
+   },
+   {
+    "day": "2026-06-09",
+    "equity": 10050.1
+   },
+   {
+    "day": "2026-06-16",
+    "equity": 10034.6
+   },
+   {
+    "day": "2026-06-17",
+    "equity": 10040.06
+   },
+   {
+    "day": "2026-06-22",
+    "equity": 10043.08
+   },
+   {
+    "day": "2026-06-23",
+    "equity": 10054.66
+   },
+   {
+    "day": "2026-06-25",
+    "equity": 10062.39
+   },
+   {
+    "day": "2026-06-26",
+    "equity": 10070.35
+   },
+   {
+    "day": "2026-06-29",
+    "equity": 10066.67
+   },
+   {
+    "day": "2026-06-30",
+    "equity": 10078.62
+   },
+   {
+    "day": "2026-07-01",
+    "equity": 10089.37
+   },
+   {
+    "day": "2026-07-02",
+    "equity": 10089.11
+   },
+   {
+    "day": "2026-07-06",
+    "equity": 10100.8
+   },
+   {
+    "day": "2026-07-07",
+    "equity": 10111.83
+   },
+   {
+    "day": "2026-07-09",
+    "equity": 10122.9
+   },
+   {
+    "day": "2026-07-16",
+    "equity": 10133.85
+   },
+   {
+    "day": "2026-07-31",
+    "equity": 10144.67
+   },
+   {
+    "day": "2026-08-05",
+    "equity": 10140.25
+   },
+   {
+    "day": "2026-08-06",
+    "equity": 10151.67
+   },
+   {
+    "day": "2026-08-07",
+    "equity": 10156.65
+   },
+   {
+    "day": "2026-08-10",
+    "equity": 10166.91
+   },
+   {
+    "day": "2026-08-11",
+    "equity": 10178.93
+   },
+   {
+    "day": "2026-08-14",
+    "equity": 10189.7
+   },
+   {
+    "day": "2026-08-25",
+    "equity": 10201.43
+   },
+   {
+    "day": "2026-08-27",
+    "equity": 10211.57
+   },
+   {
+    "day": "2026-08-28",
+    "equity": 10222.43
+   },
+   {
+    "day": "2026-08-31",
+    "equity": 10211.59
+   },
+   {
+    "day": "2026-09-04",
+    "equity": 10204.47
+   },
+   {
+    "day": "2026-09-08",
+    "equity": 10181.48
+   },
+   {
+    "day": "2026-09-09",
+    "equity": 10177.36
+   },
+   {
+    "day": "2026-09-18",
+    "equity": 10148.68
+   },
+   {
+    "day": "2026-09-22",
+    "equity": 10160.73
+   },
+   {
+    "day": "2026-09-23",
+    "equity": 10153.67
+   },
+   {
+    "day": "2026-09-24",
+    "equity": 10154.48
+   },
+   {
+    "day": "2026-10-08",
+    "equity": 10163.45
+   },
+   {
+    "day": "2026-10-12",
+    "equity": 10152.92
+   },
+   {
+    "day": "2026-10-14",
+    "equity": 10163.6
+   },
+   {
+    "day": "2026-10-15",
+    "equity": 10146.77
+   },
+   {
+    "day": "2026-10-16",
+    "equity": 10156.58
+   },
+   {
+    "day": "2026-10-19",
+    "equity": 10166.94
+   },
+   {
+    "day": "2026-10-21",
+    "equity": 10177.9
+   },
+   {
+    "day": "2026-10-22",
+    "equity": 10188.59
+   },
+   {
+    "day": "2026-10-26",
+    "equity": 10193.4
+   },
+   {
+    "day": "2026-10-28",
+    "equity": 10197.65
+   },
+   {
+    "day": "2026-11-05",
+    "equity": 10205.99
+   },
+   {
+    "day": "2026-11-10",
+    "equity": 10204.91
+   },
+   {
+    "day": "2026-11-11",
+    "equity": 10215.73
+   },
+   {
+    "day": "2026-11-13",
+    "equity": 10227.65
+   },
+   {
+    "day": "2026-11-16",
+    "equity": 10216.74
+   },
+   {
+    "day": "2026-11-30",
+    "equity": 10227.73
+   },
+   {
+    "day": "2026-12-01",
+    "equity": 10238.92
+   },
+   {
+    "day": "2026-12-02",
+    "equity": 10219.25
+   },
+   {
+    "day": "2026-12-04",
+    "equity": 10230.51
+   },
+   {
+    "day": "2026-12-07",
+    "equity": 10239.16
+   }
+  ],
+  "curve_balance": 10000.0,
+  "costs": "spread 2.5-3.5 pts by hour + 0.5 pt slippage in and on stops; stop wins ties inside a bar"
+ },
+ "trades": [
+  {
+   "rule": "gap_fade",
+   "day": "2025-07-23",
+   "side": -1,
+   "entry_ny": "2025-07-23 09:30",
+   "exit_ny": "2025-07-23 15:25",
+   "entry": 44751.2,
+   "stop": 45320.45,
+   "target": 44524.2,
+   "exit": 45000.0,
+   "outcome": "time",
+   "pnl_points": -248.8,
+   "r": -0.4367,
+   "risk_points": 569.75,
+   "meta": {
+    "gap_pct": 0.511,
+    "rsi": 78.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-07-25",
+   "side": -1,
+   "entry_ny": "2025-07-25 09:30",
+   "exit_ny": "2025-07-25 09:30",
+   "entry": 44766.9,
+   "stop": 44857.15,
+   "target": 44731.5,
+   "exit": 44731.5,
+   "outcome": "target",
+   "pnl_points": 35.4,
+   "r": 0.3901,
+   "risk_points": 90.75,
+   "meta": {
+    "gap_pct": 0.08,
+    "rsi": 58.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-07-28",
+   "side": 1,
+   "entry_ny": "2025-07-28 09:30",
+   "exit_ny": "2025-07-28 09:30",
+   "entry": 44881.9,
+   "stop": 44771.65,
+   "target": 44920.4,
+   "exit": 44920.4,
+   "outcome": "target",
+   "pnl_points": 38.5,
+   "r": 0.3476,
+   "risk_points": 110.75,
+   "meta": {
+    "gap_pct": 0.095,
+    "rsi": 73.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-07-29",
+   "side": -1,
+   "entry_ny": "2025-07-29 09:30",
+   "exit_ny": "2025-07-29 09:30",
+   "entry": 44890.6,
+   "stop": 44963.6,
+   "target": 44862.1,
+   "exit": 44862.1,
+   "outcome": "target",
+   "pnl_points": 28.5,
+   "r": 0.3878,
+   "risk_points": 73.5,
+   "meta": {
+    "gap_pct": 0.065,
+    "rsi": 69.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-07",
+   "side": -1,
+   "entry_ny": "2025-08-07 09:30",
+   "exit_ny": "2025-08-07 10:10",
+   "entry": 44447.0,
+   "stop": 45019.75,
+   "target": 44218.6,
+   "exit": 44218.6,
+   "outcome": "target",
+   "pnl_points": 228.4,
+   "r": 0.3984,
+   "risk_points": 573.25,
+   "meta": {
+    "gap_pct": 0.518,
+    "rsi": 41.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-08",
+   "side": -1,
+   "entry_ny": "2025-08-08 09:30",
+   "exit_ny": "2025-08-08 10:05",
+   "entry": 44075.9,
+   "stop": 44280.4,
+   "target": 43994.8,
+   "exit": 44280.9,
+   "outcome": "stop",
+   "pnl_points": -205.0,
+   "r": -1.0,
+   "risk_points": 205.0,
+   "meta": {
+    "gap_pct": 0.185,
+    "rsi": 44.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-11",
+   "side": -1,
+   "entry_ny": "2025-08-11 09:30",
+   "exit_ny": "2025-08-11 09:40",
+   "entry": 44227.8,
+   "stop": 44325.55,
+   "target": 44189.4,
+   "exit": 44189.4,
+   "outcome": "target",
+   "pnl_points": 38.4,
+   "r": 0.3908,
+   "risk_points": 98.25,
+   "meta": {
+    "gap_pct": 0.088,
+    "rsi": 75.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-13",
+   "side": -1,
+   "entry_ny": "2025-08-13 09:30",
+   "exit_ny": "2025-08-13 15:25",
+   "entry": 44646.0,
+   "stop": 45085.25,
+   "target": 44471.0,
+   "exit": 44921.6,
+   "outcome": "time",
+   "pnl_points": -275.6,
+   "r": -0.6267,
+   "risk_points": 439.75,
+   "meta": {
+    "gap_pct": 0.395,
+    "rsi": 64.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-14",
+   "side": 1,
+   "entry_ny": "2025-08-14 09:30",
+   "exit_ny": "2025-08-14 15:15",
+   "entry": 44781.6,
+   "stop": 44337.6,
+   "target": 44953.6,
+   "exit": 44953.6,
+   "outcome": "target",
+   "pnl_points": 172.0,
+   "r": 0.387,
+   "risk_points": 444.5,
+   "meta": {
+    "gap_pct": 0.392,
+    "rsi": 73.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-18",
+   "side": 1,
+   "entry_ny": "2025-08-18 09:30",
+   "exit_ny": "2025-08-18 09:35",
+   "entry": 44942.1,
+   "stop": 44881.85,
+   "target": 44960.6,
+   "exit": 44960.6,
+   "outcome": "target",
+   "pnl_points": 18.5,
+   "r": 0.3045,
+   "risk_points": 60.75,
+   "meta": {
+    "gap_pct": 0.05,
+    "rsi": 81.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-19",
+   "side": -1,
+   "entry_ny": "2025-08-19 09:30",
+   "exit_ny": "2025-08-19 10:00",
+   "entry": 44987.2,
+   "stop": 45158.95,
+   "target": 44919.2,
+   "exit": 45159.45,
+   "outcome": "stop",
+   "pnl_points": -172.25,
+   "r": -1.0,
+   "risk_points": 172.25,
+   "meta": {
+    "gap_pct": 0.152,
+    "rsi": 92.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-20",
+   "side": -1,
+   "entry_ny": "2025-08-20 09:30",
+   "exit_ny": "2025-08-20 09:50",
+   "entry": 44970.8,
+   "stop": 45079.8,
+   "target": 44927.9,
+   "exit": 44927.9,
+   "outcome": "target",
+   "pnl_points": 42.9,
+   "r": 0.3918,
+   "risk_points": 109.5,
+   "meta": {
+    "gap_pct": 0.097,
+    "rsi": 87.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-21",
+   "side": 1,
+   "entry_ny": "2025-08-21 09:30",
+   "exit_ny": "2025-08-21 15:25",
+   "entry": 44764.0,
+   "stop": 44322.0,
+   "target": 44935.2,
+   "exit": 44801.1,
+   "outcome": "time",
+   "pnl_points": 37.1,
+   "r": 0.0838,
+   "risk_points": 442.5,
+   "meta": {
+    "gap_pct": 0.39,
+    "rsi": 43.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-25",
+   "side": 1,
+   "entry_ny": "2025-08-25 09:30",
+   "exit_ny": "2025-08-25 15:25",
+   "entry": 45526.8,
+   "stop": 45230.3,
+   "target": 45639.8,
+   "exit": 45323.6,
+   "outcome": "time",
+   "pnl_points": -203.2,
+   "r": -0.6842,
+   "risk_points": 297.0,
+   "meta": {
+    "gap_pct": 0.256,
+    "rsi": 82.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-26",
+   "side": 1,
+   "entry_ny": "2025-08-26 09:30",
+   "exit_ny": "2025-08-26 09:30",
+   "entry": 45242.6,
+   "stop": 45123.6,
+   "target": 45284.6,
+   "exit": 45284.6,
+   "outcome": "target",
+   "pnl_points": 42.0,
+   "r": 0.3515,
+   "risk_points": 119.5,
+   "meta": {
+    "gap_pct": 0.102,
+    "rsi": 63.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-27",
+   "side": 1,
+   "entry_ny": "2025-08-27 09:30",
+   "exit_ny": "2025-08-27 09:30",
+   "entry": 45397.2,
+   "stop": 45335.45,
+   "target": 45416.3,
+   "exit": 45416.3,
+   "outcome": "target",
+   "pnl_points": 19.1,
+   "r": 0.3068,
+   "risk_points": 62.25,
+   "meta": {
+    "gap_pct": 0.051,
+    "rsi": 66.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-28",
+   "side": -1,
+   "entry_ny": "2025-08-28 09:30",
+   "exit_ny": "2025-08-28 09:30",
+   "entry": 45613.8,
+   "stop": 45708.05,
+   "target": 45576.8,
+   "exit": 45576.8,
+   "outcome": "target",
+   "pnl_points": 37.0,
+   "r": 0.3905,
+   "risk_points": 94.75,
+   "meta": {
+    "gap_pct": 0.082,
+    "rsi": 69.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-08-29",
+   "side": 1,
+   "entry_ny": "2025-08-29 09:30",
+   "exit_ny": "2025-08-29 15:25",
+   "entry": 45535.2,
+   "stop": 45233.2,
+   "target": 45650.4,
+   "exit": 45521.5,
+   "outcome": "time",
+   "pnl_points": -13.7,
+   "r": -0.0453,
+   "risk_points": 302.5,
+   "meta": {
+    "gap_pct": 0.261,
+    "rsi": 77.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-03",
+   "side": 1,
+   "entry_ny": "2025-09-03 09:30",
+   "exit_ny": "2025-09-03 09:30",
+   "entry": 45223.0,
+   "stop": 45039.0,
+   "target": 45291.0,
+   "exit": 45291.0,
+   "outcome": "target",
+   "pnl_points": 68.0,
+   "r": 0.3686,
+   "risk_points": 184.5,
+   "meta": {
+    "gap_pct": 0.159,
+    "rsi": 40.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-08",
+   "side": -1,
+   "entry_ny": "2025-09-08 09:30",
+   "exit_ny": "2025-09-08 09:30",
+   "entry": 45437.1,
+   "stop": 45522.6,
+   "target": 45403.6,
+   "exit": 45403.6,
+   "outcome": "target",
+   "pnl_points": 33.5,
+   "r": 0.3895,
+   "risk_points": 86.0,
+   "meta": {
+    "gap_pct": 0.075,
+    "rsi": 42.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-10",
+   "side": 1,
+   "entry_ny": "2025-09-10 09:30",
+   "exit_ny": "2025-09-10 10:30",
+   "entry": 45670.7,
+   "stop": 45549.45,
+   "target": 45713.6,
+   "exit": 45548.95,
+   "outcome": "stop",
+   "pnl_points": -121.75,
+   "r": -1.0,
+   "risk_points": 121.75,
+   "meta": {
+    "gap_pct": 0.103,
+    "rsi": 73.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-11",
+   "side": -1,
+   "entry_ny": "2025-09-11 09:30",
+   "exit_ny": "2025-09-11 09:50",
+   "entry": 45585.9,
+   "stop": 45812.15,
+   "target": 45496.1,
+   "exit": 45812.65,
+   "outcome": "stop",
+   "pnl_points": -226.75,
+   "r": -1.0,
+   "risk_points": 226.75,
+   "meta": {
+    "gap_pct": 0.198,
+    "rsi": 60.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-12",
+   "side": 1,
+   "entry_ny": "2025-09-12 09:30",
+   "exit_ny": "2025-09-12 15:25",
+   "entry": 46015.0,
+   "stop": 45788.25,
+   "target": 46100.1,
+   "exit": 45885.8,
+   "outcome": "time",
+   "pnl_points": -129.2,
+   "r": -0.5685,
+   "risk_points": 227.25,
+   "meta": {
+    "gap_pct": 0.193,
+    "rsi": 68.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-15",
+   "side": -1,
+   "entry_ny": "2025-09-15 09:30",
+   "exit_ny": "2025-09-15 09:35",
+   "entry": 45862.0,
+   "stop": 45959.25,
+   "target": 45823.8,
+   "exit": 45823.8,
+   "outcome": "target",
+   "pnl_points": 38.2,
+   "r": 0.3908,
+   "risk_points": 97.75,
+   "meta": {
+    "gap_pct": 0.084,
+    "rsi": 64.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-17",
+   "side": -1,
+   "entry_ny": "2025-09-17 09:30",
+   "exit_ny": "2025-09-17 10:55",
+   "entry": 45848.0,
+   "stop": 46071.75,
+   "target": 45759.2,
+   "exit": 46072.25,
+   "outcome": "stop",
+   "pnl_points": -224.25,
+   "r": -1.0,
+   "risk_points": 224.25,
+   "meta": {
+    "gap_pct": 0.195,
+    "rsi": 51.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-19",
+   "side": -1,
+   "entry_ny": "2025-09-19 09:30",
+   "exit_ny": "2025-09-19 09:30",
+   "entry": 46338.0,
+   "stop": 46644.75,
+   "target": 46216.0,
+   "exit": 46216.0,
+   "outcome": "target",
+   "pnl_points": 122.0,
+   "r": 0.3971,
+   "risk_points": 307.25,
+   "meta": {
+    "gap_pct": 0.265,
+    "rsi": 56.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-22",
+   "side": 1,
+   "entry_ny": "2025-09-22 09:30",
+   "exit_ny": "2025-09-22 10:50",
+   "entry": 46188.4,
+   "stop": 45736.9,
+   "target": 46363.4,
+   "exit": 46363.4,
+   "outcome": "target",
+   "pnl_points": 175.0,
+   "r": 0.3872,
+   "risk_points": 452.0,
+   "meta": {
+    "gap_pct": 0.386,
+    "rsi": 84.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-23",
+   "side": -1,
+   "entry_ny": "2025-09-23 09:30",
+   "exit_ny": "2025-09-23 09:35",
+   "entry": 46493.2,
+   "stop": 46615.95,
+   "target": 46444.8,
+   "exit": 46616.45,
+   "outcome": "stop",
+   "pnl_points": -123.25,
+   "r": -1.0,
+   "risk_points": 123.25,
+   "meta": {
+    "gap_pct": 0.105,
+    "rsi": 84.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-24",
+   "side": -1,
+   "entry_ny": "2025-09-24 09:30",
+   "exit_ny": "2025-09-24 10:55",
+   "entry": 46418.3,
+   "stop": 46542.55,
+   "target": 46369.3,
+   "exit": 46369.3,
+   "outcome": "target",
+   "pnl_points": 49.0,
+   "r": 0.3928,
+   "risk_points": 124.75,
+   "meta": {
+    "gap_pct": 0.107,
+    "rsi": 90.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-25",
+   "side": 1,
+   "entry_ny": "2025-09-25 09:30",
+   "exit_ny": "2025-09-25 10:55",
+   "entry": 46062.3,
+   "stop": 45766.8,
+   "target": 46174.9,
+   "exit": 46174.9,
+   "outcome": "target",
+   "pnl_points": 112.6,
+   "r": 0.3804,
+   "risk_points": 296.0,
+   "meta": {
+    "gap_pct": 0.253,
+    "rsi": 57.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-29",
+   "side": -1,
+   "entry_ny": "2025-09-29 09:30",
+   "exit_ny": "2025-09-29 09:35",
+   "entry": 46443.6,
+   "stop": 46807.85,
+   "target": 46298.6,
+   "exit": 46298.6,
+   "outcome": "target",
+   "pnl_points": 145.0,
+   "r": 0.3975,
+   "risk_points": 364.75,
+   "meta": {
+    "gap_pct": 0.314,
+    "rsi": 45.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-09-30",
+   "side": 1,
+   "entry_ny": "2025-09-30 09:30",
+   "exit_ny": "2025-09-30 09:30",
+   "entry": 46333.4,
+   "stop": 46204.15,
+   "target": 46379.5,
+   "exit": 46379.5,
+   "outcome": "target",
+   "pnl_points": 46.1,
+   "r": 0.3553,
+   "risk_points": 129.75,
+   "meta": {
+    "gap_pct": 0.108,
+    "rsi": 45.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-01",
+   "side": 1,
+   "entry_ny": "2025-10-01 09:30",
+   "exit_ny": "2025-10-01 09:35",
+   "entry": 46334.9,
+   "stop": 46019.65,
+   "target": 46455.4,
+   "exit": 46455.4,
+   "outcome": "target",
+   "pnl_points": 120.5,
+   "r": 0.3816,
+   "risk_points": 315.75,
+   "meta": {
+    "gap_pct": 0.268,
+    "rsi": 55.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-03",
+   "side": -1,
+   "entry_ny": "2025-10-03 09:30",
+   "exit_ny": "2025-10-03 09:35",
+   "entry": 46631.6,
+   "stop": 46753.1,
+   "target": 46583.7,
+   "exit": 46753.6,
+   "outcome": "stop",
+   "pnl_points": -122.0,
+   "r": -1.0,
+   "risk_points": 122.0,
+   "meta": {
+    "gap_pct": 0.104,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-06",
+   "side": -1,
+   "entry_ny": "2025-10-06 09:30",
+   "exit_ny": "2025-10-06 09:35",
+   "entry": 46875.8,
+   "stop": 47038.05,
+   "target": 46811.6,
+   "exit": 46811.6,
+   "outcome": "target",
+   "pnl_points": 64.2,
+   "r": 0.3945,
+   "risk_points": 162.75,
+   "meta": {
+    "gap_pct": 0.138,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-07",
+   "side": -1,
+   "entry_ny": "2025-10-07 09:30",
+   "exit_ny": "2025-10-07 09:50",
+   "entry": 46815.9,
+   "stop": 46998.9,
+   "target": 46743.4,
+   "exit": 46743.4,
+   "outcome": "target",
+   "pnl_points": 72.5,
+   "r": 0.3951,
+   "risk_points": 183.5,
+   "meta": {
+    "gap_pct": 0.156,
+    "rsi": 86.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-08",
+   "side": -1,
+   "entry_ny": "2025-10-08 09:30",
+   "exit_ny": "2025-10-08 09:30",
+   "entry": 46788.4,
+   "stop": 47132.65,
+   "target": 46651.4,
+   "exit": 46651.4,
+   "outcome": "target",
+   "pnl_points": 137.0,
+   "r": 0.3974,
+   "risk_points": 344.75,
+   "meta": {
+    "gap_pct": 0.295,
+    "rsi": 69.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-15",
+   "side": -1,
+   "entry_ny": "2025-10-15 09:30",
+   "exit_ny": "2025-10-15 13:00",
+   "entry": 46512.6,
+   "stop": 46993.1,
+   "target": 46321.1,
+   "exit": 46321.1,
+   "outcome": "target",
+   "pnl_points": 191.5,
+   "r": 0.3981,
+   "risk_points": 481.0,
+   "meta": {
+    "gap_pct": 0.414,
+    "rsi": 41.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-16",
+   "side": -1,
+   "entry_ny": "2025-10-16 09:30",
+   "exit_ny": "2025-10-16 10:05",
+   "entry": 46380.1,
+   "stop": 46534.35,
+   "target": 46319.1,
+   "exit": 46319.1,
+   "outcome": "target",
+   "pnl_points": 61.0,
+   "r": 0.3942,
+   "risk_points": 154.75,
+   "meta": {
+    "gap_pct": 0.133,
+    "rsi": 41.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-23",
+   "side": 1,
+   "entry_ny": "2025-10-23 09:30",
+   "exit_ny": "2025-10-23 09:30",
+   "entry": 46595.9,
+   "stop": 46485.4,
+   "target": 46634.5,
+   "exit": 46634.5,
+   "outcome": "target",
+   "pnl_points": 38.6,
+   "r": 0.3477,
+   "risk_points": 111.0,
+   "meta": {
+    "gap_pct": 0.091,
+    "rsi": 59.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-24",
+   "side": -1,
+   "entry_ny": "2025-10-24 09:30",
+   "exit_ny": "2025-10-24 15:25",
+   "entry": 47036.5,
+   "stop": 47678.0,
+   "target": 46780.6,
+   "exit": 47308.3,
+   "outcome": "time",
+   "pnl_points": -271.8,
+   "r": -0.4234,
+   "risk_points": 642.0,
+   "meta": {
+    "gap_pct": 0.548,
+    "rsi": 63.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-27",
+   "side": -1,
+   "entry_ny": "2025-10-27 09:30",
+   "exit_ny": "2025-10-27 15:25",
+   "entry": 47509.3,
+   "stop": 48147.3,
+   "target": 47254.8,
+   "exit": 47520.6,
+   "outcome": "time",
+   "pnl_points": -11.3,
+   "r": -0.0177,
+   "risk_points": 638.5,
+   "meta": {
+    "gap_pct": 0.54,
+    "rsi": 82.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-29",
+   "side": -1,
+   "entry_ny": "2025-10-29 09:30",
+   "exit_ny": "2025-10-29 14:35",
+   "entry": 47906.7,
+   "stop": 48265.95,
+   "target": 47763.7,
+   "exit": 47763.7,
+   "outcome": "target",
+   "pnl_points": 143.0,
+   "r": 0.3975,
+   "risk_points": 359.75,
+   "meta": {
+    "gap_pct": 0.3,
+    "rsi": 76.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-30",
+   "side": 1,
+   "entry_ny": "2025-10-30 09:30",
+   "exit_ny": "2025-10-30 09:40",
+   "entry": 47462.6,
+   "stop": 46850.85,
+   "target": 47701.7,
+   "exit": 47701.7,
+   "outcome": "target",
+   "pnl_points": 239.1,
+   "r": 0.3905,
+   "risk_points": 612.25,
+   "meta": {
+    "gap_pct": 0.51,
+    "rsi": 94.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-10-31",
+   "side": -1,
+   "entry_ny": "2025-10-31 09:30",
+   "exit_ny": "2025-10-31 09:40",
+   "entry": 47613.3,
+   "stop": 47782.55,
+   "target": 47546.3,
+   "exit": 47546.3,
+   "outcome": "target",
+   "pnl_points": 67.0,
+   "r": 0.3947,
+   "risk_points": 169.75,
+   "meta": {
+    "gap_pct": 0.142,
+    "rsi": 81.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-03",
+   "side": -1,
+   "entry_ny": "2025-11-03 09:30",
+   "exit_ny": "2025-11-03 09:30",
+   "entry": 47647.7,
+   "stop": 47770.45,
+   "target": 47599.3,
+   "exit": 47599.3,
+   "outcome": "target",
+   "pnl_points": 48.4,
+   "r": 0.3927,
+   "risk_points": 123.25,
+   "meta": {
+    "gap_pct": 0.103,
+    "rsi": 72.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-11",
+   "side": -1,
+   "entry_ny": "2025-11-11 09:30",
+   "exit_ny": "2025-11-11 10:25",
+   "entry": 47441.5,
+   "stop": 47559.25,
+   "target": 47395.1,
+   "exit": 47559.75,
+   "outcome": "stop",
+   "pnl_points": -118.25,
+   "r": -1.0,
+   "risk_points": 118.25,
+   "meta": {
+    "gap_pct": 0.099,
+    "rsi": 50.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-12",
+   "side": -1,
+   "entry_ny": "2025-11-12 09:30",
+   "exit_ny": "2025-11-12 09:35",
+   "entry": 48071.1,
+   "stop": 48317.35,
+   "target": 47973.3,
+   "exit": 48317.85,
+   "outcome": "stop",
+   "pnl_points": -246.75,
+   "r": -1.0,
+   "risk_points": 246.75,
+   "meta": {
+    "gap_pct": 0.205,
+    "rsi": 76.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-13",
+   "side": 1,
+   "entry_ny": "2025-11-13 09:30",
+   "exit_ny": "2025-11-13 12:50",
+   "entry": 48157.5,
+   "stop": 47777.0,
+   "target": 48304.1,
+   "exit": 47776.5,
+   "outcome": "stop",
+   "pnl_points": -381.0,
+   "r": -1.0,
+   "risk_points": 381.0,
+   "meta": {
+    "gap_pct": 0.312,
+    "rsi": 77.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-17",
+   "side": 1,
+   "entry_ny": "2025-11-17 09:30",
+   "exit_ny": "2025-11-17 09:35",
+   "entry": 47074.7,
+   "stop": 46803.2,
+   "target": 47177.7,
+   "exit": 47177.7,
+   "outcome": "target",
+   "pnl_points": 103.0,
+   "r": 0.3787,
+   "risk_points": 272.0,
+   "meta": {
+    "gap_pct": 0.227,
+    "rsi": 53.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-25",
+   "side": -1,
+   "entry_ny": "2025-11-25 09:30",
+   "exit_ny": "2025-11-25 09:45",
+   "entry": 46571.9,
+   "stop": 46848.65,
+   "target": 46461.9,
+   "exit": 46461.9,
+   "outcome": "target",
+   "pnl_points": 110.0,
+   "r": 0.3968,
+   "risk_points": 277.25,
+   "meta": {
+    "gap_pct": 0.238,
+    "rsi": 44.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-11-26",
+   "side": -1,
+   "entry_ny": "2025-11-26 09:30",
+   "exit_ny": "2025-11-26 11:10",
+   "entry": 47225.9,
+   "stop": 47468.9,
+   "target": 47129.4,
+   "exit": 47469.4,
+   "outcome": "stop",
+   "pnl_points": -243.5,
+   "r": -1.0,
+   "risk_points": 243.5,
+   "meta": {
+    "gap_pct": 0.206,
+    "rsi": 78.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-01",
+   "side": 1,
+   "entry_ny": "2025-12-01 09:30",
+   "exit_ny": "2025-12-01 15:25",
+   "entry": 47428.1,
+   "stop": 46726.6,
+   "target": 47703.1,
+   "exit": 47396.3,
+   "outcome": "time",
+   "pnl_points": -31.8,
+   "r": -0.0453,
+   "risk_points": 702.0,
+   "meta": {
+    "gap_pct": 0.585,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-02",
+   "side": -1,
+   "entry_ny": "2025-12-02 09:30",
+   "exit_ny": "2025-12-02 09:35",
+   "entry": 47379.7,
+   "stop": 47556.2,
+   "target": 47309.8,
+   "exit": 47309.8,
+   "outcome": "target",
+   "pnl_points": 69.9,
+   "r": 0.3949,
+   "risk_points": 177.0,
+   "meta": {
+    "gap_pct": 0.149,
+    "rsi": 75.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-03",
+   "side": 1,
+   "entry_ny": "2025-12-03 09:30",
+   "exit_ny": "2025-12-03 09:30",
+   "entry": 47440.8,
+   "stop": 47306.8,
+   "target": 47488.8,
+   "exit": 47488.8,
+   "outcome": "target",
+   "pnl_points": 48.0,
+   "r": 0.3569,
+   "risk_points": 134.5,
+   "meta": {
+    "gap_pct": 0.109,
+    "rsi": 65.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-08",
+   "side": -1,
+   "entry_ny": "2025-12-08 09:30",
+   "exit_ny": "2025-12-08 09:30",
+   "entry": 47966.2,
+   "stop": 48043.7,
+   "target": 47935.9,
+   "exit": 47935.9,
+   "outcome": "target",
+   "pnl_points": 30.3,
+   "r": 0.3885,
+   "risk_points": 78.0,
+   "meta": {
+    "gap_pct": 0.064,
+    "rsi": 60.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-10",
+   "side": 1,
+   "entry_ny": "2025-12-10 09:30",
+   "exit_ny": "2025-12-10 09:40",
+   "entry": 47539.7,
+   "stop": 47442.45,
+   "target": 47573.0,
+   "exit": 47573.0,
+   "outcome": "target",
+   "pnl_points": 33.3,
+   "r": 0.3407,
+   "risk_points": 97.75,
+   "meta": {
+    "gap_pct": 0.078,
+    "rsi": 54.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-11",
+   "side": -1,
+   "entry_ny": "2025-12-11 09:30",
+   "exit_ny": "2025-12-11 09:35",
+   "entry": 48141.4,
+   "stop": 48335.4,
+   "target": 48064.5,
+   "exit": 48335.9,
+   "outcome": "stop",
+   "pnl_points": -194.5,
+   "r": -1.0,
+   "risk_points": 194.5,
+   "meta": {
+    "gap_pct": 0.161,
+    "rsi": 57.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-12",
+   "side": -1,
+   "entry_ny": "2025-12-12 09:30",
+   "exit_ny": "2025-12-12 10:15",
+   "entry": 48771.8,
+   "stop": 48921.3,
+   "target": 48712.7,
+   "exit": 48712.7,
+   "outcome": "target",
+   "pnl_points": 59.1,
+   "r": 0.394,
+   "risk_points": 150.0,
+   "meta": {
+    "gap_pct": 0.122,
+    "rsi": 77.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-15",
+   "side": -1,
+   "entry_ny": "2025-12-15 09:30",
+   "exit_ny": "2025-12-15 10:00",
+   "entry": 48649.9,
+   "stop": 49175.65,
+   "target": 48440.3,
+   "exit": 48440.3,
+   "outcome": "target",
+   "pnl_points": 209.6,
+   "r": 0.3983,
+   "risk_points": 526.25,
+   "meta": {
+    "gap_pct": 0.434,
+    "rsi": 64.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-16",
+   "side": 1,
+   "entry_ny": "2025-12-16 09:30",
+   "exit_ny": "2025-12-16 09:30",
+   "entry": 48376.1,
+   "stop": 48184.6,
+   "target": 48447.1,
+   "exit": 48447.1,
+   "outcome": "target",
+   "pnl_points": 71.0,
+   "r": 0.3698,
+   "risk_points": 192.0,
+   "meta": {
+    "gap_pct": 0.155,
+    "rsi": 71.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-17",
+   "side": -1,
+   "entry_ny": "2025-12-17 09:30",
+   "exit_ny": "2025-12-17 10:40",
+   "entry": 48210.0,
+   "stop": 48411.5,
+   "target": 48130.1,
+   "exit": 48130.1,
+   "outcome": "target",
+   "pnl_points": 79.9,
+   "r": 0.3955,
+   "risk_points": 202.0,
+   "meta": {
+    "gap_pct": 0.167,
+    "rsi": 66.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-18",
+   "side": -1,
+   "entry_ny": "2025-12-18 09:30",
+   "exit_ny": "2025-12-18 12:20",
+   "entry": 48191.0,
+   "stop": 48791.25,
+   "target": 47951.6,
+   "exit": 47951.6,
+   "outcome": "target",
+   "pnl_points": 239.4,
+   "r": 0.3985,
+   "risk_points": 600.75,
+   "meta": {
+    "gap_pct": 0.5,
+    "rsi": 46.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-23",
+   "side": 1,
+   "entry_ny": "2025-12-23 09:30",
+   "exit_ny": "2025-12-23 09:50",
+   "entry": 48302.8,
+   "stop": 47975.05,
+   "target": 48428.3,
+   "exit": 48428.3,
+   "outcome": "target",
+   "pnl_points": 125.5,
+   "r": 0.3823,
+   "risk_points": 328.25,
+   "meta": {
+    "gap_pct": 0.267,
+    "rsi": 49.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2025-12-29",
+   "side": 1,
+   "entry_ny": "2025-12-29 09:30",
+   "exit_ny": "2025-12-29 15:25",
+   "entry": 48641.6,
+   "stop": 48331.35,
+   "target": 48760.1,
+   "exit": 48593.8,
+   "outcome": "time",
+   "pnl_points": -47.8,
+   "r": -0.1538,
+   "risk_points": 310.75,
+   "meta": {
+    "gap_pct": 0.251,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-06",
+   "side": 1,
+   "entry_ny": "2026-01-06 09:30",
+   "exit_ny": "2026-01-06 09:30",
+   "entry": 48976.5,
+   "stop": 48803.0,
+   "target": 49040.3,
+   "exit": 49040.3,
+   "outcome": "target",
+   "pnl_points": 63.8,
+   "r": 0.3667,
+   "risk_points": 174.0,
+   "meta": {
+    "gap_pct": 0.138,
+    "rsi": 59.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-07",
+   "side": -1,
+   "entry_ny": "2026-01-07 09:30",
+   "exit_ny": "2026-01-07 09:30",
+   "entry": 49615.1,
+   "stop": 49866.6,
+   "target": 49515.2,
+   "exit": 49515.2,
+   "outcome": "target",
+   "pnl_points": 99.9,
+   "r": 0.3964,
+   "risk_points": 252.0,
+   "meta": {
+    "gap_pct": 0.203,
+    "rsi": 77.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-08",
+   "side": 1,
+   "entry_ny": "2026-01-08 09:30",
+   "exit_ny": "2026-01-08 09:45",
+   "entry": 48823.3,
+   "stop": 48260.55,
+   "target": 49042.8,
+   "exit": 49042.8,
+   "outcome": "target",
+   "pnl_points": 219.5,
+   "r": 0.3897,
+   "risk_points": 563.25,
+   "meta": {
+    "gap_pct": 0.456,
+    "rsi": 63.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-12",
+   "side": 1,
+   "entry_ny": "2026-01-12 09:30",
+   "exit_ny": "2026-01-12 13:10",
+   "entry": 49254.2,
+   "stop": 48537.2,
+   "target": 49535.4,
+   "exit": 49535.4,
+   "outcome": "target",
+   "pnl_points": 281.2,
+   "r": 0.3919,
+   "risk_points": 717.5,
+   "meta": {
+    "gap_pct": 0.576,
+    "rsi": 77.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-13",
+   "side": 1,
+   "entry_ny": "2026-01-13 09:30",
+   "exit_ny": "2026-01-13 09:30",
+   "entry": 49589.1,
+   "stop": 49497.6,
+   "target": 49620.1,
+   "exit": 49620.1,
+   "outcome": "target",
+   "pnl_points": 31.0,
+   "r": 0.337,
+   "risk_points": 92.0,
+   "meta": {
+    "gap_pct": 0.071,
+    "rsi": 69.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-14",
+   "side": 1,
+   "entry_ny": "2026-01-14 09:30",
+   "exit_ny": "2026-01-14 15:25",
+   "entry": 49108.1,
+   "stop": 48790.1,
+   "target": 49229.7,
+   "exit": 49155.2,
+   "outcome": "time",
+   "pnl_points": 47.1,
+   "r": 0.1479,
+   "risk_points": 318.5,
+   "meta": {
+    "gap_pct": 0.255,
+    "rsi": 40.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-15",
+   "side": -1,
+   "entry_ny": "2026-01-15 09:30",
+   "exit_ny": "2026-01-15 10:05",
+   "entry": 49268.2,
+   "stop": 49443.7,
+   "target": 49198.7,
+   "exit": 49444.2,
+   "outcome": "stop",
+   "pnl_points": -176.0,
+   "r": -1.0,
+   "risk_points": 176.0,
+   "meta": {
+    "gap_pct": 0.142,
+    "rsi": 57.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-22",
+   "side": -1,
+   "entry_ny": "2026-01-22 09:30",
+   "exit_ny": "2026-01-22 15:25",
+   "entry": 49399.5,
+   "stop": 50073.5,
+   "target": 49130.6,
+   "exit": 49407.9,
+   "outcome": "time",
+   "pnl_points": -8.4,
+   "r": -0.0125,
+   "risk_points": 674.5,
+   "meta": {
+    "gap_pct": 0.548,
+    "rsi": 48.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-23",
+   "side": 1,
+   "entry_ny": "2026-01-23 09:30",
+   "exit_ny": "2026-01-23 15:25",
+   "entry": 49215.3,
+   "stop": 48669.8,
+   "target": 49427.9,
+   "exit": 49099.4,
+   "outcome": "time",
+   "pnl_points": -115.9,
+   "r": -0.2123,
+   "risk_points": 546.0,
+   "meta": {
+    "gap_pct": 0.438,
+    "rsi": 48.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-01-26",
+   "side": -1,
+   "entry_ny": "2026-01-26 09:30",
+   "exit_ny": "2026-01-26 13:15",
+   "entry": 49210.4,
+   "stop": 49422.15,
+   "target": 49126.4,
+   "exit": 49422.65,
+   "outcome": "stop",
+   "pnl_points": -212.25,
+   "r": -1.0,
+   "risk_points": 212.25,
+   "meta": {
+    "gap_pct": 0.172,
+    "rsi": 43.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-03",
+   "side": 1,
+   "entry_ny": "2026-02-03 09:30",
+   "exit_ny": "2026-02-03 09:30",
+   "entry": 49344.9,
+   "stop": 49106.9,
+   "target": 49434.5,
+   "exit": 49434.5,
+   "outcome": "target",
+   "pnl_points": 89.6,
+   "r": 0.3757,
+   "risk_points": 238.5,
+   "meta": {
+    "gap_pct": 0.189,
+    "rsi": 49.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-04",
+   "side": -1,
+   "entry_ny": "2026-02-04 09:30",
+   "exit_ny": "2026-02-04 12:50",
+   "entry": 49420.0,
+   "stop": 49810.25,
+   "target": 49264.6,
+   "exit": 49264.6,
+   "outcome": "target",
+   "pnl_points": 155.4,
+   "r": 0.3977,
+   "risk_points": 390.75,
+   "meta": {
+    "gap_pct": 0.316,
+    "rsi": 63.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-05",
+   "side": 1,
+   "entry_ny": "2026-02-05 09:30",
+   "exit_ny": "2026-02-05 15:25",
+   "entry": 49273.9,
+   "stop": 48662.4,
+   "target": 49512.9,
+   "exit": 48963.7,
+   "outcome": "time",
+   "pnl_points": -310.2,
+   "r": -0.5069,
+   "risk_points": 612.0,
+   "meta": {
+    "gap_pct": 0.491,
+    "rsi": 71.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-09",
+   "side": 1,
+   "entry_ny": "2026-02-09 09:30",
+   "exit_ny": "2026-02-09 10:30",
+   "entry": 50027.1,
+   "stop": 49771.6,
+   "target": 50123.7,
+   "exit": 50123.7,
+   "outcome": "target",
+   "pnl_points": 96.6,
+   "r": 0.3773,
+   "risk_points": 256.0,
+   "meta": {
+    "gap_pct": 0.201,
+    "rsi": 72.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-10",
+   "side": -1,
+   "entry_ny": "2026-02-10 09:30",
+   "exit_ny": "2026-02-10 09:50",
+   "entry": 50245.6,
+   "stop": 50483.35,
+   "target": 50151.2,
+   "exit": 50483.85,
+   "outcome": "stop",
+   "pnl_points": -238.25,
+   "r": -1.0,
+   "risk_points": 238.25,
+   "meta": {
+    "gap_pct": 0.189,
+    "rsi": 65.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-11",
+   "side": -1,
+   "entry_ny": "2026-02-11 09:30",
+   "exit_ny": "2026-02-11 10:05",
+   "entry": 50429.2,
+   "stop": 50988.2,
+   "target": 50206.3,
+   "exit": 50206.3,
+   "outcome": "target",
+   "pnl_points": 222.9,
+   "r": 0.3984,
+   "risk_points": 559.5,
+   "meta": {
+    "gap_pct": 0.445,
+    "rsi": 72.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-12",
+   "side": -1,
+   "entry_ny": "2026-02-12 09:30",
+   "exit_ny": "2026-02-12 10:55",
+   "entry": 50314.5,
+   "stop": 50762.25,
+   "target": 50136.1,
+   "exit": 50136.1,
+   "outcome": "target",
+   "pnl_points": 178.4,
+   "r": 0.398,
+   "risk_points": 448.25,
+   "meta": {
+    "gap_pct": 0.357,
+    "rsi": 65.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-20",
+   "side": 1,
+   "entry_ny": "2026-02-20 09:30",
+   "exit_ny": "2026-02-20 10:00",
+   "entry": 49272.5,
+   "stop": 48925.75,
+   "target": 49405.6,
+   "exit": 49405.6,
+   "outcome": "target",
+   "pnl_points": 133.1,
+   "r": 0.3833,
+   "risk_points": 347.25,
+   "meta": {
+    "gap_pct": 0.277,
+    "rsi": 43.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-23",
+   "side": 1,
+   "entry_ny": "2026-02-23 09:30",
+   "exit_ny": "2026-02-23 09:30",
+   "entry": 49462.7,
+   "stop": 49035.95,
+   "target": 49627.8,
+   "exit": 49627.8,
+   "outcome": "target",
+   "pnl_points": 165.1,
+   "r": 0.3864,
+   "risk_points": 427.25,
+   "meta": {
+    "gap_pct": 0.341,
+    "rsi": 59.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-02-26",
+   "side": -1,
+   "entry_ny": "2026-02-26 09:30",
+   "exit_ny": "2026-02-26 10:15",
+   "entry": 49717.5,
+   "stop": 50259.0,
+   "target": 49501.6,
+   "exit": 49501.6,
+   "outcome": "target",
+   "pnl_points": 215.9,
+   "r": 0.3983,
+   "risk_points": 542.0,
+   "meta": {
+    "gap_pct": 0.437,
+    "rsi": 45.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-03-26",
+   "side": 1,
+   "entry_ny": "2026-03-26 09:30",
+   "exit_ny": "2026-03-26 09:45",
+   "entry": 46228.3,
+   "stop": 45537.8,
+   "target": 46498.9,
+   "exit": 46498.9,
+   "outcome": "target",
+   "pnl_points": 270.6,
+   "r": 0.3916,
+   "risk_points": 691.0,
+   "meta": {
+    "gap_pct": 0.591,
+    "rsi": 57.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-03-27",
+   "side": 1,
+   "entry_ny": "2026-03-27 09:30",
+   "exit_ny": "2026-03-27 15:05",
+   "entry": 45789.5,
+   "stop": 45233.0,
+   "target": 46006.5,
+   "exit": 45232.5,
+   "outcome": "stop",
+   "pnl_points": -557.0,
+   "r": -1.0,
+   "risk_points": 557.0,
+   "meta": {
+    "gap_pct": 0.48,
+    "rsi": 47.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-01",
+   "side": -1,
+   "entry_ny": "2026-04-01 09:30",
+   "exit_ny": "2026-04-01 15:25",
+   "entry": 46670.4,
+   "stop": 47360.65,
+   "target": 46395.0,
+   "exit": 46705.0,
+   "outcome": "time",
+   "pnl_points": -34.6,
+   "r": -0.0501,
+   "risk_points": 690.75,
+   "meta": {
+    "gap_pct": 0.595,
+    "rsi": 53.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-06",
+   "side": 1,
+   "entry_ny": "2026-04-06 09:30",
+   "exit_ny": "2026-04-06 09:35",
+   "entry": 46446.5,
+   "stop": 46178.0,
+   "target": 46548.3,
+   "exit": 46548.3,
+   "outcome": "target",
+   "pnl_points": 101.8,
+   "r": 0.3784,
+   "risk_points": 269.0,
+   "meta": {
+    "gap_pct": 0.227,
+    "rsi": 61.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-07",
+   "side": 1,
+   "entry_ny": "2026-04-07 09:30",
+   "exit_ny": "2026-04-07 10:05",
+   "entry": 46622.2,
+   "stop": 46334.2,
+   "target": 46731.8,
+   "exit": 46333.7,
+   "outcome": "stop",
+   "pnl_points": -288.5,
+   "r": -1.0,
+   "risk_points": 288.5,
+   "meta": {
+    "gap_pct": 0.243,
+    "rsi": 95.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-09",
+   "side": 1,
+   "entry_ny": "2026-04-09 09:30",
+   "exit_ny": "2026-04-09 11:30",
+   "entry": 47790.0,
+   "stop": 47341.75,
+   "target": 47963.7,
+   "exit": 47963.7,
+   "outcome": "target",
+   "pnl_points": 173.7,
+   "r": 0.3871,
+   "risk_points": 448.75,
+   "meta": {
+    "gap_pct": 0.37,
+    "rsi": 91.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-14",
+   "side": -1,
+   "entry_ny": "2026-04-14 09:30",
+   "exit_ny": "2026-04-14 09:30",
+   "entry": 48286.4,
+   "stop": 48356.65,
+   "target": 48259.0,
+   "exit": 48259.0,
+   "outcome": "target",
+   "pnl_points": 27.4,
+   "r": 0.3873,
+   "risk_points": 70.75,
+   "meta": {
+    "gap_pct": 0.058,
+    "rsi": 83.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-15",
+   "side": -1,
+   "entry_ny": "2026-04-15 09:30",
+   "exit_ny": "2026-04-15 09:40",
+   "entry": 48692.1,
+   "stop": 48931.35,
+   "target": 48597.1,
+   "exit": 48597.1,
+   "outcome": "target",
+   "pnl_points": 95.0,
+   "r": 0.3962,
+   "risk_points": 239.75,
+   "meta": {
+    "gap_pct": 0.197,
+    "rsi": 88.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-16",
+   "side": -1,
+   "entry_ny": "2026-04-16 09:30",
+   "exit_ny": "2026-04-16 09:50",
+   "entry": 48619.9,
+   "stop": 48893.9,
+   "target": 48511.0,
+   "exit": 48511.0,
+   "outcome": "target",
+   "pnl_points": 108.9,
+   "r": 0.3967,
+   "risk_points": 274.5,
+   "meta": {
+    "gap_pct": 0.226,
+    "rsi": 71.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-20",
+   "side": 1,
+   "entry_ny": "2026-04-20 09:30",
+   "exit_ny": "2026-04-20 09:30",
+   "entry": 49392.8,
+   "stop": 49141.8,
+   "target": 49487.6,
+   "exit": 49487.6,
+   "outcome": "target",
+   "pnl_points": 94.8,
+   "r": 0.3769,
+   "risk_points": 251.5,
+   "meta": {
+    "gap_pct": 0.2,
+    "rsi": 95.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-21",
+   "side": -1,
+   "entry_ny": "2026-04-21 09:30",
+   "exit_ny": "2026-04-21 10:55",
+   "entry": 49783.0,
+   "stop": 50504.5,
+   "target": 49495.1,
+   "exit": 49495.1,
+   "outcome": "target",
+   "pnl_points": 287.9,
+   "r": 0.3988,
+   "risk_points": 722.0,
+   "meta": {
+    "gap_pct": 0.583,
+    "rsi": 93.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-23",
+   "side": 1,
+   "entry_ny": "2026-04-23 09:30",
+   "exit_ny": "2026-04-23 10:25",
+   "entry": 49313.0,
+   "stop": 48760.25,
+   "target": 49528.5,
+   "exit": 49528.5,
+   "outcome": "target",
+   "pnl_points": 215.5,
+   "r": 0.3895,
+   "risk_points": 553.25,
+   "meta": {
+    "gap_pct": 0.443,
+    "rsi": 81.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-04-29",
+   "side": 1,
+   "entry_ny": "2026-04-29 09:30",
+   "exit_ny": "2026-04-29 09:30",
+   "entry": 49140.1,
+   "stop": 49013.35,
+   "target": 49185.2,
+   "exit": 49185.2,
+   "outcome": "target",
+   "pnl_points": 45.1,
+   "r": 0.3544,
+   "risk_points": 127.25,
+   "meta": {
+    "gap_pct": 0.1,
+    "rsi": 49.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-01",
+   "side": -1,
+   "entry_ny": "2026-05-01 09:30",
+   "exit_ny": "2026-05-01 11:50",
+   "entry": 49931.7,
+   "stop": 50475.7,
+   "target": 49714.8,
+   "exit": 49714.8,
+   "outcome": "target",
+   "pnl_points": 216.9,
+   "r": 0.3983,
+   "risk_points": 544.5,
+   "meta": {
+    "gap_pct": 0.437,
+    "rsi": 64.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-04",
+   "side": 1,
+   "entry_ny": "2026-05-04 09:30",
+   "exit_ny": "2026-05-04 12:05",
+   "entry": 49386.1,
+   "stop": 48979.35,
+   "target": 49543.2,
+   "exit": 48978.85,
+   "outcome": "stop",
+   "pnl_points": -407.25,
+   "r": -1.0,
+   "risk_points": 407.25,
+   "meta": {
+    "gap_pct": 0.325,
+    "rsi": 60.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-05",
+   "side": -1,
+   "entry_ny": "2026-05-05 09:30",
+   "exit_ny": "2026-05-05 15:25",
+   "entry": 49231.6,
+   "stop": 49798.1,
+   "target": 49005.7,
+   "exit": 49365.5,
+   "outcome": "time",
+   "pnl_points": -133.9,
+   "r": -0.2362,
+   "risk_points": 567.0,
+   "meta": {
+    "gap_pct": 0.462,
+    "rsi": 43.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-07",
+   "side": -1,
+   "entry_ny": "2026-05-07 09:30",
+   "exit_ny": "2026-05-07 09:50",
+   "entry": 50094.4,
+   "stop": 50447.15,
+   "target": 49954.0,
+   "exit": 49954.0,
+   "outcome": "target",
+   "pnl_points": 140.4,
+   "r": 0.3975,
+   "risk_points": 353.25,
+   "meta": {
+    "gap_pct": 0.282,
+    "rsi": 71.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-08",
+   "side": -1,
+   "entry_ny": "2026-05-08 09:30",
+   "exit_ny": "2026-05-08 11:05",
+   "entry": 49861.2,
+   "stop": 50427.95,
+   "target": 49635.2,
+   "exit": 49635.2,
+   "outcome": "target",
+   "pnl_points": 226.0,
+   "r": 0.3984,
+   "risk_points": 567.25,
+   "meta": {
+    "gap_pct": 0.456,
+    "rsi": 48.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-11",
+   "side": 1,
+   "entry_ny": "2026-05-11 09:30",
+   "exit_ny": "2026-05-11 09:30",
+   "entry": 49600.5,
+   "stop": 49509.5,
+   "target": 49631.3,
+   "exit": 49631.3,
+   "outcome": "target",
+   "pnl_points": 30.8,
+   "r": 0.3366,
+   "risk_points": 91.5,
+   "meta": {
+    "gap_pct": 0.07,
+    "rsi": 52.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-12",
+   "side": 1,
+   "entry_ny": "2026-05-12 09:30",
+   "exit_ny": "2026-05-12 09:35",
+   "entry": 49673.8,
+   "stop": 49480.55,
+   "target": 49745.5,
+   "exit": 49480.05,
+   "outcome": "stop",
+   "pnl_points": -193.75,
+   "r": -1.0,
+   "risk_points": 193.75,
+   "meta": {
+    "gap_pct": 0.152,
+    "rsi": 76.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-13",
+   "side": 1,
+   "entry_ny": "2026-05-13 09:30",
+   "exit_ny": "2026-05-13 15:25",
+   "entry": 49645.7,
+   "stop": 49215.45,
+   "target": 49812.2,
+   "exit": 49768.5,
+   "outcome": "time",
+   "pnl_points": 122.8,
+   "r": 0.2851,
+   "risk_points": 430.75,
+   "meta": {
+    "gap_pct": 0.342,
+    "rsi": 71.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-19",
+   "side": 1,
+   "entry_ny": "2026-05-19 09:30",
+   "exit_ny": "2026-05-19 15:25",
+   "entry": 49473.5,
+   "stop": 48880.75,
+   "target": 49705.0,
+   "exit": 49475.1,
+   "outcome": "time",
+   "pnl_points": 1.6,
+   "r": 0.0027,
+   "risk_points": 593.25,
+   "meta": {
+    "gap_pct": 0.474,
+    "rsi": 48.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-21",
+   "side": 1,
+   "entry_ny": "2026-05-21 09:30",
+   "exit_ny": "2026-05-21 10:00",
+   "entry": 49873.9,
+   "stop": 49440.65,
+   "target": 50041.6,
+   "exit": 50041.6,
+   "outcome": "target",
+   "pnl_points": 167.7,
+   "r": 0.3866,
+   "risk_points": 433.75,
+   "meta": {
+    "gap_pct": 0.343,
+    "rsi": 57.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-27",
+   "side": -1,
+   "entry_ny": "2026-05-27 09:30",
+   "exit_ny": "2026-05-27 09:30",
+   "entry": 50566.7,
+   "stop": 50700.7,
+   "target": 50513.8,
+   "exit": 50701.2,
+   "outcome": "stop",
+   "pnl_points": -134.5,
+   "r": -1.0,
+   "risk_points": 134.5,
+   "meta": {
+    "gap_pct": 0.106,
+    "rsi": 75.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-28",
+   "side": 1,
+   "entry_ny": "2026-05-28 09:30",
+   "exit_ny": "2026-05-28 10:10",
+   "entry": 50523.9,
+   "stop": 50130.9,
+   "target": 50675.5,
+   "exit": 50675.5,
+   "outcome": "target",
+   "pnl_points": 151.6,
+   "r": 0.3853,
+   "risk_points": 393.5,
+   "meta": {
+    "gap_pct": 0.307,
+    "rsi": 68.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-05-29",
+   "side": -1,
+   "entry_ny": "2026-05-29 09:30",
+   "exit_ny": "2026-05-29 09:30",
+   "entry": 50764.1,
+   "stop": 50897.1,
+   "target": 50711.6,
+   "exit": 50711.6,
+   "outcome": "target",
+   "pnl_points": 52.5,
+   "r": 0.3933,
+   "risk_points": 133.5,
+   "meta": {
+    "gap_pct": 0.105,
+    "rsi": 63.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-01",
+   "side": 1,
+   "entry_ny": "2026-06-01 09:30",
+   "exit_ny": "2026-06-01 13:40",
+   "entry": 50927.2,
+   "stop": 50607.7,
+   "target": 51049.4,
+   "exit": 51049.4,
+   "outcome": "target",
+   "pnl_points": 122.2,
+   "r": 0.3819,
+   "risk_points": 320.0,
+   "meta": {
+    "gap_pct": 0.247,
+    "rsi": 64.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-02",
+   "side": 1,
+   "entry_ny": "2026-06-02 09:30",
+   "exit_ny": "2026-06-02 09:30",
+   "entry": 50819.2,
+   "stop": 50132.45,
+   "target": 51088.3,
+   "exit": 51088.3,
+   "outcome": "target",
+   "pnl_points": 269.1,
+   "r": 0.3916,
+   "risk_points": 687.25,
+   "meta": {
+    "gap_pct": 0.535,
+    "rsi": 51.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-03",
+   "side": 1,
+   "entry_ny": "2026-06-03 09:30",
+   "exit_ny": "2026-06-03 15:25",
+   "entry": 51049.0,
+   "stop": 50298.5,
+   "target": 51343.6,
+   "exit": 50813.0,
+   "outcome": "time",
+   "pnl_points": -236.0,
+   "r": -0.3142,
+   "risk_points": 751.0,
+   "meta": {
+    "gap_pct": 0.582,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-05",
+   "side": -1,
+   "entry_ny": "2026-06-05 09:30",
+   "exit_ny": "2026-06-05 09:30",
+   "entry": 51685.1,
+   "stop": 51892.85,
+   "target": 51602.7,
+   "exit": 51602.7,
+   "outcome": "target",
+   "pnl_points": 82.4,
+   "r": 0.3957,
+   "risk_points": 208.25,
+   "meta": {
+    "gap_pct": 0.161,
+    "rsi": 71.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-08",
+   "side": -1,
+   "entry_ny": "2026-06-08 09:30",
+   "exit_ny": "2026-06-08 09:30",
+   "entry": 50975.7,
+   "stop": 51219.7,
+   "target": 50878.8,
+   "exit": 51220.2,
+   "outcome": "stop",
+   "pnl_points": -244.5,
+   "r": -1.0,
+   "risk_points": 244.5,
+   "meta": {
+    "gap_pct": 0.191,
+    "rsi": 46.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-09",
+   "side": -1,
+   "entry_ny": "2026-06-09 09:30",
+   "exit_ny": "2026-06-09 10:45",
+   "entry": 51072.1,
+   "stop": 51716.1,
+   "target": 50815.2,
+   "exit": 50815.2,
+   "outcome": "target",
+   "pnl_points": 256.9,
+   "r": 0.3986,
+   "risk_points": 644.5,
+   "meta": {
+    "gap_pct": 0.507,
+    "rsi": 44.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-16",
+   "side": -1,
+   "entry_ny": "2026-06-16 09:30",
+   "exit_ny": "2026-06-16 15:25",
+   "entry": 51941.0,
+   "stop": 52393.75,
+   "target": 51760.6,
+   "exit": 52197.6,
+   "outcome": "time",
+   "pnl_points": -256.6,
+   "r": -0.5661,
+   "risk_points": 453.25,
+   "meta": {
+    "gap_pct": 0.349,
+    "rsi": 67.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-17",
+   "side": 1,
+   "entry_ny": "2026-06-17 09:30",
+   "exit_ny": "2026-06-17 09:30",
+   "entry": 52132.0,
+   "stop": 52027.75,
+   "target": 52168.1,
+   "exit": 52168.1,
+   "outcome": "target",
+   "pnl_points": 36.1,
+   "r": 0.3446,
+   "risk_points": 104.75,
+   "meta": {
+    "gap_pct": 0.077,
+    "rsi": 70.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-22",
+   "side": -1,
+   "entry_ny": "2026-06-22 09:30",
+   "exit_ny": "2026-06-22 15:25",
+   "entry": 51816.3,
+   "stop": 52365.3,
+   "target": 51597.4,
+   "exit": 51749.6,
+   "outcome": "time",
+   "pnl_points": 66.7,
+   "r": 0.1214,
+   "risk_points": 549.5,
+   "meta": {
+    "gap_pct": 0.425,
+    "rsi": 62.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-23",
+   "side": 1,
+   "entry_ny": "2026-06-23 09:30",
+   "exit_ny": "2026-06-23 10:10",
+   "entry": 51581.0,
+   "stop": 50928.0,
+   "target": 51836.6,
+   "exit": 51836.6,
+   "outcome": "target",
+   "pnl_points": 255.6,
+   "r": 0.3911,
+   "risk_points": 653.5,
+   "meta": {
+    "gap_pct": 0.501,
+    "rsi": 52.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-25",
+   "side": -1,
+   "entry_ny": "2026-06-25 09:30",
+   "exit_ny": "2026-06-25 15:25",
+   "entry": 52272.4,
+   "stop": 52915.15,
+   "target": 52016.0,
+   "exit": 52101.6,
+   "outcome": "time",
+   "pnl_points": 170.8,
+   "r": 0.2655,
+   "risk_points": 643.25,
+   "meta": {
+    "gap_pct": 0.494,
+    "rsi": 80.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-26",
+   "side": 1,
+   "entry_ny": "2026-06-26 09:30",
+   "exit_ny": "2026-06-26 10:20",
+   "entry": 51838.5,
+   "stop": 51165.5,
+   "target": 52102.1,
+   "exit": 52102.1,
+   "outcome": "target",
+   "pnl_points": 263.6,
+   "r": 0.3914,
+   "risk_points": 673.5,
+   "meta": {
+    "gap_pct": 0.514,
+    "rsi": 81.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-29",
+   "side": -1,
+   "entry_ny": "2026-06-29 09:30",
+   "exit_ny": "2026-06-29 15:25",
+   "entry": 52204.2,
+   "stop": 52950.95,
+   "target": 51906.2,
+   "exit": 52326.2,
+   "outcome": "time",
+   "pnl_points": -122.0,
+   "r": -0.1633,
+   "risk_points": 747.25,
+   "meta": {
+    "gap_pct": 0.575,
+    "rsi": 69.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-06-30",
+   "side": -1,
+   "entry_ny": "2026-06-30 09:30",
+   "exit_ny": "2026-06-30 09:30",
+   "entry": 52401.1,
+   "stop": 52650.1,
+   "target": 52302.2,
+   "exit": 52302.2,
+   "outcome": "target",
+   "pnl_points": 98.9,
+   "r": 0.3964,
+   "risk_points": 249.5,
+   "meta": {
+    "gap_pct": 0.19,
+    "rsi": 74.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-01",
+   "side": 1,
+   "entry_ny": "2026-07-01 09:30",
+   "exit_ny": "2026-07-01 10:05",
+   "entry": 52328.0,
+   "stop": 52091.5,
+   "target": 52417.0,
+   "exit": 52417.0,
+   "outcome": "target",
+   "pnl_points": 89.0,
+   "r": 0.3755,
+   "risk_points": 237.0,
+   "meta": {
+    "gap_pct": 0.177,
+    "rsi": 80.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-02",
+   "side": -1,
+   "entry_ny": "2026-07-02 09:30",
+   "exit_ny": "2026-07-02 15:25",
+   "entry": 52702.6,
+   "stop": 53420.1,
+   "target": 52416.3,
+   "exit": 52711.1,
+   "outcome": "time",
+   "pnl_points": -8.5,
+   "r": -0.0118,
+   "risk_points": 718.0,
+   "meta": {
+    "gap_pct": 0.547,
+    "rsi": 75.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-06",
+   "side": -1,
+   "entry_ny": "2026-07-06 09:30",
+   "exit_ny": "2026-07-06 09:35",
+   "entry": 53003.1,
+   "stop": 53219.85,
+   "target": 52917.1,
+   "exit": 52917.1,
+   "outcome": "target",
+   "pnl_points": 86.0,
+   "r": 0.3959,
+   "risk_points": 217.25,
+   "meta": {
+    "gap_pct": 0.163,
+    "rsi": 99.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-07",
+   "side": -1,
+   "entry_ny": "2026-07-07 09:30",
+   "exit_ny": "2026-07-07 09:55",
+   "entry": 53387.9,
+   "stop": 53998.4,
+   "target": 53144.4,
+   "exit": 53144.4,
+   "outcome": "target",
+   "pnl_points": 243.5,
+   "r": 0.3985,
+   "risk_points": 611.0,
+   "meta": {
+    "gap_pct": 0.459,
+    "rsi": 99.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-09",
+   "side": -1,
+   "entry_ny": "2026-07-09 09:30",
+   "exit_ny": "2026-07-09 09:30",
+   "entry": 52479.6,
+   "stop": 52685.1,
+   "target": 52398.1,
+   "exit": 52398.1,
+   "outcome": "target",
+   "pnl_points": 81.5,
+   "r": 0.3956,
+   "risk_points": 206.0,
+   "meta": {
+    "gap_pct": 0.156,
+    "rsi": 49.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-16",
+   "side": -1,
+   "entry_ny": "2026-07-16 09:30",
+   "exit_ny": "2026-07-16 09:50",
+   "entry": 52801.1,
+   "stop": 52984.1,
+   "target": 52728.6,
+   "exit": 52728.6,
+   "outcome": "target",
+   "pnl_points": 72.5,
+   "r": 0.3951,
+   "risk_points": 183.5,
+   "meta": {
+    "gap_pct": 0.138,
+    "rsi": 77.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-07-31",
+   "side": -1,
+   "entry_ny": "2026-07-31 09:30",
+   "exit_ny": "2026-07-31 09:50",
+   "entry": 52491.0,
+   "stop": 53090.0,
+   "target": 52252.1,
+   "exit": 52252.1,
+   "outcome": "target",
+   "pnl_points": 238.9,
+   "r": 0.3985,
+   "risk_points": 599.5,
+   "meta": {
+    "gap_pct": 0.458,
+    "rsi": 59.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-05",
+   "side": -1,
+   "entry_ny": "2026-08-05 09:30",
+   "exit_ny": "2026-08-05 15:25",
+   "entry": 54418.4,
+   "stop": 55088.65,
+   "target": 54151.0,
+   "exit": 54516.0,
+   "outcome": "time",
+   "pnl_points": -97.6,
+   "r": -0.1455,
+   "risk_points": 670.75,
+   "meta": {
+    "gap_pct": 0.495,
+    "rsi": 68.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-06",
+   "side": -1,
+   "entry_ny": "2026-08-06 09:30",
+   "exit_ny": "2026-08-06 09:35",
+   "entry": 54477.0,
+   "stop": 54715.0,
+   "target": 54382.5,
+   "exit": 54382.5,
+   "outcome": "target",
+   "pnl_points": 94.5,
+   "r": 0.3962,
+   "risk_points": 238.5,
+   "meta": {
+    "gap_pct": 0.175,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-07",
+   "side": -1,
+   "entry_ny": "2026-08-07 09:30",
+   "exit_ny": "2026-08-07 09:30",
+   "entry": 53959.1,
+   "stop": 54043.35,
+   "target": 53926.1,
+   "exit": 53926.1,
+   "outcome": "target",
+   "pnl_points": 33.0,
+   "r": 0.3894,
+   "risk_points": 84.75,
+   "meta": {
+    "gap_pct": 0.062,
+    "rsi": 82.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-10",
+   "side": 1,
+   "entry_ny": "2026-08-10 09:30",
+   "exit_ny": "2026-08-10 10:45",
+   "entry": 53939.4,
+   "stop": 53642.4,
+   "target": 54052.6,
+   "exit": 54052.6,
+   "outcome": "target",
+   "pnl_points": 113.2,
+   "r": 0.3805,
+   "risk_points": 297.5,
+   "meta": {
+    "gap_pct": 0.217,
+    "rsi": 81.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-11",
+   "side": -1,
+   "entry_ny": "2026-08-11 09:30",
+   "exit_ny": "2026-08-11 10:40",
+   "entry": 54061.1,
+   "stop": 54284.1,
+   "target": 53972.6,
+   "exit": 53972.6,
+   "outcome": "target",
+   "pnl_points": 88.5,
+   "r": 0.396,
+   "risk_points": 223.5,
+   "meta": {
+    "gap_pct": 0.165,
+    "rsi": 70.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-14",
+   "side": 1,
+   "entry_ny": "2026-08-14 09:30",
+   "exit_ny": "2026-08-14 09:50",
+   "entry": 53796.2,
+   "stop": 53603.95,
+   "target": 53867.5,
+   "exit": 53867.5,
+   "outcome": "target",
+   "pnl_points": 71.3,
+   "r": 0.3699,
+   "risk_points": 192.75,
+   "meta": {
+    "gap_pct": 0.14,
+    "rsi": 43.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-25",
+   "side": -1,
+   "entry_ny": "2026-08-25 09:30",
+   "exit_ny": "2026-08-25 09:50",
+   "entry": 53686.1,
+   "stop": 54335.35,
+   "target": 53427.1,
+   "exit": 53427.1,
+   "outcome": "target",
+   "pnl_points": 259.0,
+   "r": 0.3986,
+   "risk_points": 649.75,
+   "meta": {
+    "gap_pct": 0.486,
+    "rsi": 47.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-27",
+   "side": 1,
+   "entry_ny": "2026-08-27 09:30",
+   "exit_ny": "2026-08-27 09:35",
+   "entry": 53416.5,
+   "stop": 53234.75,
+   "target": 53483.6,
+   "exit": 53483.6,
+   "outcome": "target",
+   "pnl_points": 67.1,
+   "r": 0.3682,
+   "risk_points": 182.25,
+   "meta": {
+    "gap_pct": 0.133,
+    "rsi": 49.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-28",
+   "side": -1,
+   "entry_ny": "2026-08-28 09:30",
+   "exit_ny": "2026-08-28 10:10",
+   "entry": 53697.3,
+   "stop": 53998.8,
+   "target": 53577.4,
+   "exit": 53577.4,
+   "outcome": "target",
+   "pnl_points": 119.9,
+   "r": 0.397,
+   "risk_points": 302.0,
+   "meta": {
+    "gap_pct": 0.225,
+    "rsi": 89.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-08-31",
+   "side": 1,
+   "entry_ny": "2026-08-31 09:30",
+   "exit_ny": "2026-08-31 15:25",
+   "entry": 53393.2,
+   "stop": 52999.2,
+   "target": 53545.2,
+   "exit": 53249.6,
+   "outcome": "time",
+   "pnl_points": -143.6,
+   "r": -0.364,
+   "risk_points": 394.5,
+   "meta": {
+    "gap_pct": 0.291,
+    "rsi": 75.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-04",
+   "side": 1,
+   "entry_ny": "2026-09-04 09:30",
+   "exit_ny": "2026-09-04 15:25",
+   "entry": 53497.0,
+   "stop": 52995.75,
+   "target": 53691.9,
+   "exit": 53379.1,
+   "outcome": "time",
+   "pnl_points": -117.9,
+   "r": -0.235,
+   "risk_points": 501.75,
+   "meta": {
+    "gap_pct": 0.37,
+    "rsi": 53.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-08",
+   "side": 1,
+   "entry_ny": "2026-09-08 09:30",
+   "exit_ny": "2026-09-08 09:30",
+   "entry": 53001.0,
+   "stop": 52849.25,
+   "target": 53056.1,
+   "exit": 52848.75,
+   "outcome": "stop",
+   "pnl_points": -152.25,
+   "r": -1.0,
+   "risk_points": 152.25,
+   "meta": {
+    "gap_pct": 0.111,
+    "rsi": 46.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-09",
+   "side": 1,
+   "entry_ny": "2026-09-09 09:30",
+   "exit_ny": "2026-09-09 15:25",
+   "entry": 52548.9,
+   "stop": 51899.9,
+   "target": 52802.9,
+   "exit": 52458.0,
+   "outcome": "time",
+   "pnl_points": -90.9,
+   "r": -0.14,
+   "risk_points": 649.5,
+   "meta": {
+    "gap_pct": 0.489,
+    "rsi": 50.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-18",
+   "side": 1,
+   "entry_ny": "2026-09-18 09:30",
+   "exit_ny": "2026-09-18 10:05",
+   "entry": 51795.0,
+   "stop": 51584.5,
+   "target": 51873.6,
+   "exit": 51584.0,
+   "outcome": "stop",
+   "pnl_points": -211.0,
+   "r": -1.0,
+   "risk_points": 211.0,
+   "meta": {
+    "gap_pct": 0.159,
+    "rsi": 44.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-22",
+   "side": -1,
+   "entry_ny": "2026-09-22 09:30",
+   "exit_ny": "2026-09-22 09:40",
+   "entry": 52413.3,
+   "stop": 53080.05,
+   "target": 52147.3,
+   "exit": 52147.3,
+   "outcome": "target",
+   "pnl_points": 266.0,
+   "r": 0.3987,
+   "risk_points": 667.25,
+   "meta": {
+    "gap_pct": 0.511,
+    "rsi": 41.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-23",
+   "side": 1,
+   "entry_ny": "2026-09-23 09:30",
+   "exit_ny": "2026-09-23 15:25",
+   "entry": 51748.8,
+   "stop": 51217.05,
+   "target": 51955.9,
+   "exit": 51593.0,
+   "outcome": "time",
+   "pnl_points": -155.8,
+   "r": -0.2927,
+   "risk_points": 532.25,
+   "meta": {
+    "gap_pct": 0.406,
+    "rsi": 44.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-09-24",
+   "side": 1,
+   "entry_ny": "2026-09-24 09:30",
+   "exit_ny": "2026-09-24 15:25",
+   "entry": 51413.0,
+   "stop": 51005.25,
+   "target": 51570.5,
+   "exit": 51426.3,
+   "outcome": "time",
+   "pnl_points": 13.3,
+   "r": 0.0326,
+   "risk_points": 408.25,
+   "meta": {
+    "gap_pct": 0.313,
+    "rsi": 50.3
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-08",
+   "side": 1,
+   "entry_ny": "2026-10-08 09:30",
+   "exit_ny": "2026-10-08 09:55",
+   "entry": 51010.3,
+   "stop": 50501.05,
+   "target": 51208.4,
+   "exit": 51208.4,
+   "outcome": "target",
+   "pnl_points": 198.1,
+   "r": 0.3886,
+   "risk_points": 509.75,
+   "meta": {
+    "gap_pct": 0.395,
+    "rsi": 61.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-12",
+   "side": -1,
+   "entry_ny": "2026-10-12 09:30",
+   "exit_ny": "2026-10-12 09:30",
+   "entry": 51730.4,
+   "stop": 51799.65,
+   "target": 51703.4,
+   "exit": 51800.15,
+   "outcome": "stop",
+   "pnl_points": -69.75,
+   "r": -1.0,
+   "risk_points": 69.75,
+   "meta": {
+    "gap_pct": 0.053,
+    "rsi": 69.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-14",
+   "side": 1,
+   "entry_ny": "2026-10-14 09:30",
+   "exit_ny": "2026-10-14 09:30",
+   "entry": 51644.2,
+   "stop": 51433.7,
+   "target": 51722.8,
+   "exit": 51722.8,
+   "outcome": "target",
+   "pnl_points": 78.6,
+   "r": 0.3725,
+   "risk_points": 211.0,
+   "meta": {
+    "gap_pct": 0.16,
+    "rsi": 56.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-15",
+   "side": -1,
+   "entry_ny": "2026-10-15 09:30",
+   "exit_ny": "2026-10-15 15:25",
+   "entry": 51893.0,
+   "stop": 52468.25,
+   "target": 51663.6,
+   "exit": 52264.6,
+   "outcome": "time",
+   "pnl_points": -371.6,
+   "r": -0.6454,
+   "risk_points": 575.75,
+   "meta": {
+    "gap_pct": 0.445,
+    "rsi": 75.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-16",
+   "side": -1,
+   "entry_ny": "2026-10-16 09:30",
+   "exit_ny": "2026-10-16 11:55",
+   "entry": 52396.0,
+   "stop": 52803.75,
+   "target": 52233.6,
+   "exit": 52233.6,
+   "outcome": "target",
+   "pnl_points": 162.4,
+   "r": 0.3978,
+   "risk_points": 408.25,
+   "meta": {
+    "gap_pct": 0.312,
+    "rsi": 84.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-19",
+   "side": 1,
+   "entry_ny": "2026-10-19 09:30",
+   "exit_ny": "2026-10-19 10:10",
+   "entry": 51940.1,
+   "stop": 51754.6,
+   "target": 52008.7,
+   "exit": 52008.7,
+   "outcome": "target",
+   "pnl_points": 68.6,
+   "r": 0.3688,
+   "risk_points": 186.0,
+   "meta": {
+    "gap_pct": 0.14,
+    "rsi": 62.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-21",
+   "side": -1,
+   "entry_ny": "2026-10-21 09:30",
+   "exit_ny": "2026-10-21 09:30",
+   "entry": 52799.1,
+   "stop": 53405.85,
+   "target": 52557.1,
+   "exit": 52557.1,
+   "outcome": "target",
+   "pnl_points": 242.0,
+   "r": 0.3985,
+   "risk_points": 607.25,
+   "meta": {
+    "gap_pct": 0.461,
+    "rsi": 79.7
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-22",
+   "side": 1,
+   "entry_ny": "2026-10-22 09:30",
+   "exit_ny": "2026-10-22 12:00",
+   "entry": 52654.0,
+   "stop": 52049.75,
+   "target": 52890.1,
+   "exit": 52890.1,
+   "outcome": "target",
+   "pnl_points": 236.1,
+   "r": 0.3904,
+   "risk_points": 604.75,
+   "meta": {
+    "gap_pct": 0.454,
+    "rsi": 86.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-26",
+   "side": -1,
+   "entry_ny": "2026-10-26 09:30",
+   "exit_ny": "2026-10-26 15:25",
+   "entry": 52470.3,
+   "stop": 53061.3,
+   "target": 52234.6,
+   "exit": 52364.1,
+   "outcome": "time",
+   "pnl_points": 106.2,
+   "r": 0.1795,
+   "risk_points": 591.5,
+   "meta": {
+    "gap_pct": 0.452,
+    "rsi": 57.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-10-28",
+   "side": 1,
+   "entry_ny": "2026-10-28 09:30",
+   "exit_ny": "2026-10-28 09:30",
+   "entry": 52397.2,
+   "stop": 52312.95,
+   "target": 52425.3,
+   "exit": 52425.3,
+   "outcome": "target",
+   "pnl_points": 28.1,
+   "r": 0.3316,
+   "risk_points": 84.75,
+   "meta": {
+    "gap_pct": 0.061,
+    "rsi": 44.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-05",
+   "side": -1,
+   "entry_ny": "2026-11-05 09:30",
+   "exit_ny": "2026-11-05 09:40",
+   "entry": 53679.5,
+   "stop": 54372.25,
+   "target": 53403.1,
+   "exit": 53403.1,
+   "outcome": "target",
+   "pnl_points": 276.4,
+   "r": 0.3987,
+   "risk_points": 693.25,
+   "meta": {
+    "gap_pct": 0.519,
+    "rsi": 64.5
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-10",
+   "side": 1,
+   "entry_ny": "2026-11-10 09:30",
+   "exit_ny": "2026-11-10 15:25",
+   "entry": 52218.9,
+   "stop": 51704.15,
+   "target": 52419.2,
+   "exit": 52194.9,
+   "outcome": "time",
+   "pnl_points": -24.0,
+   "r": -0.0466,
+   "risk_points": 515.25,
+   "meta": {
+    "gap_pct": 0.39,
+    "rsi": 53.8
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-11",
+   "side": -1,
+   "entry_ny": "2026-11-11 09:30",
+   "exit_ny": "2026-11-11 09:30",
+   "entry": 52335.8,
+   "stop": 52593.55,
+   "target": 52233.4,
+   "exit": 52233.4,
+   "outcome": "target",
+   "pnl_points": 102.4,
+   "r": 0.3965,
+   "risk_points": 258.25,
+   "meta": {
+    "gap_pct": 0.197,
+    "rsi": 54.4
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-13",
+   "side": -1,
+   "entry_ny": "2026-11-13 09:30",
+   "exit_ny": "2026-11-13 09:50",
+   "entry": 52512.7,
+   "stop": 53007.95,
+   "target": 52315.3,
+   "exit": 52315.3,
+   "outcome": "target",
+   "pnl_points": 197.4,
+   "r": 0.3982,
+   "risk_points": 495.75,
+   "meta": {
+    "gap_pct": 0.378,
+    "rsi": 70.2
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-16",
+   "side": 1,
+   "entry_ny": "2026-11-16 09:30",
+   "exit_ny": "2026-11-16 09:30",
+   "entry": 52343.5,
+   "stop": 52271.75,
+   "target": 52366.6,
+   "exit": 52271.25,
+   "outcome": "stop",
+   "pnl_points": -72.25,
+   "r": -1.0,
+   "risk_points": 72.25,
+   "meta": {
+    "gap_pct": 0.052,
+    "rsi": 79.1
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-11-30",
+   "side": -1,
+   "entry_ny": "2026-11-30 09:30",
+   "exit_ny": "2026-11-30 10:25",
+   "entry": 50998.8,
+   "stop": 51455.3,
+   "target": 50816.9,
+   "exit": 50816.9,
+   "outcome": "target",
+   "pnl_points": 181.9,
+   "r": 0.398,
+   "risk_points": 457.0,
+   "meta": {
+    "gap_pct": 0.359,
+    "rsi": 100.0
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-12-01",
+   "side": -1,
+   "entry_ny": "2026-12-01 09:30",
+   "exit_ny": "2026-12-01 09:35",
+   "entry": 50897.9,
+   "stop": 51105.4,
+   "target": 50815.6,
+   "exit": 50815.6,
+   "outcome": "target",
+   "pnl_points": 82.3,
+   "r": 0.3957,
+   "risk_points": 208.0,
+   "meta": {
+    "gap_pct": 0.163,
+    "rsi": 99.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-12-02",
+   "side": -1,
+   "entry_ny": "2026-12-02 09:30",
+   "exit_ny": "2026-12-02 09:30",
+   "entry": 51029.7,
+   "stop": 51159.45,
+   "target": 50978.5,
+   "exit": 51159.95,
+   "outcome": "stop",
+   "pnl_points": -130.25,
+   "r": -1.0,
+   "risk_points": 130.25,
+   "meta": {
+    "gap_pct": 0.101,
+    "rsi": 99.9
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-12-04",
+   "side": -1,
+   "entry_ny": "2026-12-04 09:30",
+   "exit_ny": "2026-12-04 09:30",
+   "entry": 51293.4,
+   "stop": 51561.4,
+   "target": 51186.9,
+   "exit": 51186.9,
+   "outcome": "target",
+   "pnl_points": 106.5,
+   "r": 0.3966,
+   "risk_points": 268.5,
+   "meta": {
+    "gap_pct": 0.209,
+    "rsi": 90.6
+   }
+  },
+  {
+   "rule": "gap_fade",
+   "day": "2026-12-07",
+   "side": -1,
+   "entry_ny": "2026-12-07 09:30",
+   "exit_ny": "2026-12-07 09:30",
+   "entry": 50812.4,
+   "stop": 50957.4,
+   "target": 50755.1,
+   "exit": 50755.1,
+   "outcome": "target",
+   "pnl_points": 57.3,
+   "r": 0.3938,
+   "risk_points": 145.5,
+   "meta": {
+    "gap_pct": 0.114,
+    "rsi": 46.9
+   }
+  }
+ ]
+}

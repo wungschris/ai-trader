@@ -394,6 +394,44 @@
         }
         .tooltip:focus::after,
         .tooltip:hover::after { opacity: 1; }
+        /* Backtest evidence (GapFade) */
+        .evidence-lead { color: var(--muted); margin: 0 0 1rem; max-width: 70ch; }
+        .evidence-tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .evidence-tile {
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.75rem 0.9rem;
+            background: rgba(15, 24, 43, 0.6);
+        }
+        .evidence-tile .tile-label { color: var(--muted); font-size: 0.78rem; }
+        .evidence-tile .tile-value { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .evidence-tile .tile-note { color: var(--muted); font-size: 0.75rem; }
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        @media (max-width: 900px) { .evidence-grid { grid-template-columns: 1fr; } }
+        .evidence-figure { margin: 0; }
+        .evidence-figure figcaption, .evidence-subhead { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.5rem; font-weight: 500; }
+        .evidence-canvas { width: 100%; height: 220px; display: block; }
+        .evidence-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; }
+        .evidence-month { border-radius: 6px; padding: 0.35rem 0.4rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+        .evidence-month strong { display: block; font-size: 0.85rem; }
+        .evidence-month.up { background: rgba(52, 211, 153, 0.16); }
+        .evidence-month.down { background: rgba(248, 113, 113, 0.16); }
+        .evidence-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+        .evidence-table th, .evidence-table td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--card-border); }
+        .evidence-table th { color: var(--muted); font-weight: 500; }
+        .evidence-note { color: var(--muted); font-size: 0.8rem; margin: 0; max-width: 90ch; }
+        .ok-text { color: var(--success); }
+        .bad-text { color: var(--danger); }
     </style>
     <script>
         window.APP_STATE = {
@@ -416,6 +454,7 @@
         </div>
     </header>
 
+    {% set gapfade = (settings.strategy.name.value if settings.strategy.name.value is defined else settings.strategy.name) == 'gapfade' %}
     {% include "jev_panel.html" %}
     <section class="dashboard">
         <div class="panel panel--status">
@@ -465,12 +504,17 @@
                 <span id="risk-pct" class="value small">{{ '%.2f'|format((settings.strategy.params.get('max_loss_pct', settings.strategy.params.get('max_account_risk_pct', 0.003)) * 100)) }}% of balance</span>
             </div>
             <div class="metric">
+                {% if gapfade %}
+                <span>Target and exit</span>
+                <span class="value small">Yesterday's close, or out at {{ settings.strategy.params.get('exit_time_ny', '15:30') }} New York</span>
+                {% else %}
                 <span>Max reward per position</span>
                 <span class="value small">{{ '%.1f'|format(settings.strategy.params.get('max_reward_multiple', 2.0)) }} x the stop distance</span>
+                {% endif %}
             </div>
             <div class="metric">
                 <span>Strategy</span>
-                <span class="value small">Trend, small pullback, resume</span>
+                <span class="value small">{{ 'Gap fade at the 09:30 New York open' if gapfade else 'Trend, small pullback, resume' }}</span>
             </div>
         </div>
         <div class="panel panel--monitor">
@@ -517,16 +561,24 @@
                     <canvas id="rates-chart" class="chart-canvas"></canvas>
                     <div class="chart-hint">Drag to pan. Scroll to zoom. Fit resets the view.</div>
                         <div class="chart-legend">
+                            {% if gapfade %}
+                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>Today's cash session</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee"></span>OPEN: 09:30 open</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#4ade80"></span>TP: yesterday's close</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>SL: 2.5 gaps away</span>
+                            <span>Levels appear once today's 09:30 bar opens.</span>
+                            {% else %}
                             <span class="legend-item"><span class="legend-swatch legend-gap"></span>G: trend run</span>
                             <span class="legend-item"><span class="legend-swatch legend-reference"></span>C: pullback candles</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee"></span>TRIG</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>SL</span>
                             <span class="legend-item"><span class="legend-swatch" style="background:#4ade80"></span>TP</span>
                             <span>Levels appear once the pattern is armed.</span>
+                            {% endif %}
                         </div>
                         <div class="conditions">
-                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Run of green candles (trend up)</label>
-                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Run of red candles (trend down)</label>
+                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />{{ 'Gap size in range' if gapfade else 'Run of green candles (trend up)' }}</label>
+                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />{{ 'Market regime OK (5-day RSI)' if gapfade else 'Run of red candles (trend down)' }}</label>
                             <label class="condition"><input id="cond-spread-ok" type="checkbox" disabled />Spread OK (&lt;= <span id="max-spread">--</span> index pts)</label>
                         </div>
                     </div>
@@ -546,8 +598,13 @@
                         </div>
                     </div>
                     <div class="checklist-box">
+                        {% if gapfade %}
+                        <h4 class="plan-title">Today's gap-fade checklist</h4>
+                        <div class="checklist-subtitle">1 the overnight gap is a modest size, 2 the market has not just sold off, 3 enter in the first minutes after 09:30 New York, 4 target yesterday's close, stop 2.5 gaps away, lose at most 0.3%, out by 15:30.</div>
+                        {% else %}
                         <h4 class="plan-title">Gap Chase checklist</h4>
                         <div class="checklist-subtitle">1 a run of same-colour candles is the trend, 2 one or two small opposite candles are the pullback, 3 jump in as the run resumes, 4 lose at most 0.3%, breakeven after +x, take 2x.</div>
+                        {% endif %}
                         <div id="dee-checklist" class="checklist-grid">
                             <div class="checklist-section">
                                 <h5>STEP TRACKER</h5>
@@ -581,6 +638,35 @@
             </div>
         </div>
     </section>
+
+    {% if gapfade %}
+    <section class="evidence" id="evidence" aria-labelledby="evidence-heading">
+        <h3 id="evidence-heading">Why this strategy: backtest evidence</h3>
+        <p class="evidence-lead" id="evidence-lead">Loading the backtest...</p>
+        <div class="evidence-tiles" id="evidence-tiles"></div>
+        <div class="evidence-grid">
+            <figure class="evidence-figure">
+                <figcaption id="evidence-curve-caption">Account balance, compounding at 0.3% risk per trade</figcaption>
+                <canvas id="evidence-curve" class="evidence-canvas" role="img" aria-label="Backtest equity curve"></canvas>
+            </figure>
+            <div>
+                <h4 class="evidence-subhead">Month by month</h4>
+                <div id="evidence-months" class="evidence-months"></div>
+            </div>
+        </div>
+        <div class="evidence-grid">
+            <div>
+                <h4 class="evidence-subhead">What your balance allows</h4>
+                <table class="evidence-table" id="evidence-accounts"></table>
+            </div>
+            <div>
+                <h4 class="evidence-subhead">Tick-level check on real OANDA quotes</h4>
+                <table class="evidence-table" id="evidence-ticks"></table>
+            </div>
+        </div>
+        <p class="evidence-note" id="evidence-note"></p>
+    </section>
+    {% endif %}
 
     <section>
         <h3>Positions</h3>

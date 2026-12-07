@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from core.broker_clock import parse_offset_setting
 from services.backtest import dump, run_days
 from services.history import HistoryStore, preset_params, trading_days
 from services.local_model import LocalModel
@@ -81,7 +82,9 @@ def main() -> int:
     )
     days = trading_days(last, args.days)
     store = HistoryStore(
-        broker_offset_seconds=int(params.get("broker_time_offset_seconds", 7200)),
+        broker_offset_seconds=parse_offset_setting(
+            params.get("broker_time_offset_seconds", "auto")
+        ),
         terminal_path=params.get("terminal_path"),
     )
     try:

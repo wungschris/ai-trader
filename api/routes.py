@@ -30,6 +30,20 @@ def _spread_payload(request: Request, tick) -> dict:
     return payload
 
 
+@router.get("/evidence")
+async def api_evidence():
+    """Backtest evidence for the GapFade strategy (tools/gapfade_backtest.py)."""
+    from core.strategies.gapfade import load_evidence
+
+    data = load_evidence()
+    if data is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No evidence yet: run python tools/gapfade_backtest.py",
+        )
+    return data
+
+
 @router.get("/status")
 async def api_status(request: Request):
     engine = _engine(request)

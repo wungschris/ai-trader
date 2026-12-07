@@ -10,3 +10,5 @@ data/*
 !data/local_model/
 test/.tmp/
 .DS_Store
+!data/research/
+data/research/*.npy

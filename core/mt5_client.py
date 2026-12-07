@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .broker_clock import broker_offset_seconds
 from .models import AccountData, PositionData, TickData, TradeAction
 
 try:
@@ -29,13 +30,24 @@ TIMEFRAME_MAP = {
 class MT5Client:
     def __init__(self, logger, terminal_path: str | None = None):
         self.logger = logger
-        self.broker_time_offset = 0
+        self._fixed_offset: int | None = 0
         self._path = Path(terminal_path).resolve() if terminal_path else None
         self._attached = False
         self.initialized = False
         self.connection_message = "Waiting for MT5"
         self._retry_at = 0.0
         self._delay = 1.0
+
+    @property
+    def broker_time_offset(self) -> int:
+        """Seconds the broker clock is ahead of UTC; follows New York when auto."""
+        if self._fixed_offset is None:
+            return broker_offset_seconds()
+        return self._fixed_offset
+
+    @broker_time_offset.setter
+    def broker_time_offset(self, value: int | None) -> None:
+        self._fixed_offset = None if value is None else int(value)
 
     def _waiting(self, reason: str, *, backoff: bool) -> bool:
         self.initialized = False

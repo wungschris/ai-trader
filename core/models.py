@@ -24,6 +24,7 @@ class StrategyName(str, Enum):
     DEE = "dee"
     DEE2 = "dee2"
     GAPCHASE = "gapchase"
+    GAPFADE = "gapfade"
 
 
 class TradeAction(str, Enum):

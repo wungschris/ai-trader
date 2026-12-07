@@ -321,7 +321,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertAlmostEqual(row["score"], 0.65)
         self.assertEqual((row["jev_score"], row["local_score"], row["score_source"]), (0.5, 0.8, "jev+local"))
         measured = self.execution.research.report()["latest"][0]
-        self.assertEqual(measured["kind"], "GAPCHASE")
+        self.assertEqual(measured["kind"], "GAPFADE")
         self.assertEqual(measured["features"], '{"gap_span_atr": 3.0}')
 
     def test_jev_failure_falls_back_to_local_model_unless_required(self):

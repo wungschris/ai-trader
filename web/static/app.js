@@ -83,6 +83,30 @@
 
     function getChartPatternMarkers(checklist) {
         const pattern = checklist?.pattern || {};
+        if (checklist?.strategy === "gapfade") {
+            // Shade today's cash session; draw the open, the target (yesterday's close) and the stop.
+            const setup = checklist.setup || {};
+            const from = Date.parse(setup.window_start_utc || "");
+            const until = Date.parse(setup.exit_utc || "");
+            const session = new Set();
+            if (Number.isFinite(from)) {
+                lastRates.forEach((bar, idx) => {
+                    const t = Date.parse(bar.time);
+                    if (t >= from && (!Number.isFinite(until) || t < until)) session.add(idx);
+                });
+            }
+            return {
+                gap: session,
+                reference: new Set(),
+                levels: {
+                    trigger: setup.today_open,
+                    stop: setup.stop,
+                    target: setup.target ?? setup.prev_close
+                },
+                labels: { trigger: "OPEN", stop: "SL", target: setup.target != null ? "TP" : "PREV CLOSE" },
+                side: setup.side || null
+            };
+        }
         {
             const armed = pattern.phase === "armed";
             return {
@@ -446,9 +470,10 @@
             ctx.fillText(`${label} ${num.toFixed(1)}`, width - padding.right - 90, y - 3);
         }
         const levels = markerSets.levels || {};
-        drawLevel(levels.stop, "#f87171", "SL");
-        drawLevel(levels.target, "#4ade80", "TP");
-        drawLevel(levels.trigger, "#22d3ee", "TRIG");
+        const labels = markerSets.labels || {};
+        drawLevel(levels.stop, "#f87171", labels.stop || "SL");
+        drawLevel(levels.target, "#4ade80", labels.target || "TP");
+        drawLevel(levels.trigger, "#22d3ee", labels.trigger || "TRIG");
 
         ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
         ctx.lineWidth = 1;
@@ -527,6 +552,10 @@
         if (!checklistEl) return;
         if (!checklist) {
             checklistEl.innerHTML = `<div class="checklist-row"><span class="checklist-note">Waiting for the first candles...</span></div>`;
+            return;
+        }
+        if (checklist.strategy === "gapfade") {
+            renderGapFadeChecklist(checklist);
             return;
         }
         const pattern = checklist.pattern || {};
@@ -615,6 +644,206 @@
         checklistEl.innerHTML = sections.join("");
     }
 
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function localTime(iso) {
+        const t = Date.parse(iso || "");
+        return Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--";
+    }
+
+    function renderGapFadeChecklist(checklist) {
+        const s = checklist.setup || {};
+        const trade = checklist.trade || {};
+        const risk = checklist.risk || {};
+        const evidence = checklist.evidence || null;
+        const inTrade = checklist.state === "POSITION_OPEN";
+        function row(label, value, pass) {
+            const status = pass == null ? "" : (pass ? "PASS" : "FAIL");
+            const cls = pass == null ? "" : (pass ? "checklist-pass" : "checklist-fail");
+            return `<div class="checklist-row"><span>${label}</span>` +
+                `<span class="value ${cls}">${escapeHtml(value)}${status ? ` (${status})` : ""}</span></div>`;
+        }
+        function section(title, rows) {
+            return `<div class="checklist-section"><h5>${title}</h5>${rows.filter(Boolean).join("")}</div>`;
+        }
+        function chip(step, label, state) {
+            const cls = state === "PASS" ? "pass" : (state === "FAIL" ? "fail" : "wait");
+            return `<div class="step-chip ${cls}"><div class="step-chip-title">${step}</div>` +
+                `<div class="step-chip-label">${label}</div><div class="step-chip-state">${state}</div></div>`;
+        }
+        const gapState = s.gap_pass === true ? "PASS" : (s.gap_pass === false ? "FAIL" : "WAIT");
+        const rsiState = s.rsi_pass === true ? "PASS" : (s.rsi_pass === false ? "FAIL" : "WAIT");
+        const windowState = inTrade ? "PASS" : s.window_state === "open" ? "OPEN"
+            : (s.window_state === "closed" ? "DONE" : "WAIT");
+        const planState = inTrade || trade.entry != null ? "PASS"
+            : (s.gap_pass === false || s.rsi_pass === false ? "SKIP" : "WAIT");
+        const gapText = s.gap_pct != null
+            ? `${s.gap_points > 0 ? "Up" : "Down"} ${formatNumber(Math.abs(s.gap_points), 1)} pts = ${formatNumber(s.gap_pct, 3)}% (trade ${formatNumber(s.gap_min_pct, 2)}-${formatNumber(s.gap_max_pct, 2)}%)`
+            : "Waiting for the 09:30 open";
+        const sideText = s.side === "SELL" ? "Sell the gap up" : (s.side === "BUY" ? "Buy the gap down" : "--");
+        const sections = [];
+        sections.push(`<div class="checklist-section"><h5>TODAY (${escapeHtml(s.today || "--")}, New York)</h5><div class="step-summary-grid step-summary-grid--four">` +
+            chip("1", "GAP SIZE", gapState) + chip("2", "REGIME", rsiState) +
+            chip("3", "09:30 WINDOW", windowState) + chip("4", "PLAN", planState) + `</div></div>`);
+        sections.push(section("Decision", [
+            row("Engine state", checklist.state || "--"),
+            row("What we see", s.reason_label || "--"),
+            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true)
+        ]));
+        sections.push(section("1: GAP (09:30 open vs yesterday's cash close)", [
+            row("Yesterday's close", s.prev_close != null ? `${formatNumber(s.prev_close)} (${s.prev_day || "--"})` : "--"),
+            row("Today's 09:30 open", s.today_open != null ? formatNumber(s.today_open) : "Not yet"),
+            row("Gap", gapText, s.gap_pass ?? null)
+        ]));
+        sections.push(section("2: REGIME (skip right after a sell-off)", [
+            row(`${s.rsi_period || 5}-day RSI of cash closes`, s.rsi != null ? `${formatNumber(s.rsi, 0)} (need ${formatNumber(s.rsi_min, 0)}+)` : "--", s.rsi_pass ?? null)
+        ]));
+        sections.push(section("3: ENTRY WINDOW (your local time)", [
+            row("Window", `${localTime(s.window_start_utc)} - ${localTime(s.window_end_utc)}`),
+            row("Status", s.window_state === "open" ? "Open now" : (s.window_state === "closed" ? "Closed for today" : (s.window_state === "weekend" ? "Weekend" : "Not yet"))),
+            row("Trade", sideText),
+            row("Time exit", localTime(s.exit_utc))
+        ]));
+        sections.push(section("4: PLAN AND RISK", [
+            row("Target (gap filled)", s.target != null ? formatNumber(s.target) : "--"),
+            row("Stop (2.5 gaps beyond the open)", s.stop != null ? `${formatNumber(s.stop)} (${formatNumber(s.stop_distance, 0)} pts)` : "--"),
+            row("Max loss per trade", `${formatNumber((risk.max_loss_pct || 0) * 100, 2)}% of balance${risk.risk_budget != null ? ` (${formatNumber(risk.risk_budget)})` : ""}`),
+            row("Entry / SL / TP", trade.entry != null ? `${formatNumber(trade.entry)} / ${formatNumber(trade.sl)} / ${formatNumber(trade.tp)}` : "--"),
+            row("Lots", trade.lots != null ? formatLots(trade.lots) : "--"),
+            row("Planned loss / gain", trade.entry != null ? `${formatNumber(trade.planned_loss)} / ${formatNumber(trade.planned_gain)}` : "--",
+                trade.planned_loss != null && trade.risk_budget != null ? trade.planned_loss <= trade.risk_budget + 1e-9 : null)
+        ]));
+        if (evidence) {
+            sections.push(section("BACKTEST (see the evidence panel below)", [
+                row("Win rate", `${formatNumber((evidence.win_rate || 0) * 100, 0)}% of ${evidence.trades} trades`),
+                row("Average result", `${evidence.avg_r >= 0 ? "+" : ""}${formatNumber(evidence.avg_r, 3)} R per trade, profit factor ${formatNumber(evidence.profit_factor, 2)}`)
+            ]));
+        }
+        const logs = checklist.log || [];
+        if (logs.length) {
+            sections.push(section("Checklist Log", logs.map((line) => `<div class="checklist-row"><span class="checklist-note">${escapeHtml(line)}</span></div>`)));
+        }
+        checklistEl.innerHTML = sections.join("");
+    }
+
+    // region evidence panel
+    const evidenceEl = document.getElementById("evidence");
+    let lastEvidence = null;
+
+    function pct(value, digits = 0) {
+        return value == null ? "--" : `${formatNumber(value * 100, digits)}%`;
+    }
+
+    function signed(value, digits = 2) {
+        return value == null ? "--" : `${value >= 0 ? "+" : ""}${formatNumber(value, digits)}`;
+    }
+
+    function drawEvidenceCurve(summary) {
+        const canvas = document.getElementById("evidence-curve");
+        if (!canvas || !summary?.curve?.length) return;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, rect.width * dpr);
+        canvas.height = Math.max(1, rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = rect.width, h = rect.height;
+        const pad = { top: 10, right: 12, bottom: 22, left: 64 };
+        const start = summary.curve_balance;
+        const points = [{ day: summary.period?.[0], equity: start }, ...summary.curve];
+        const values = points.map((p) => p.equity);
+        const min = Math.min(...values), max = Math.max(...values);
+        const span = max - min || 1;
+        const x = (i) => pad.left + (i / Math.max(1, points.length - 1)) * (w - pad.left - pad.right);
+        const y = (v) => pad.top + ((max - v) / span) * (h - pad.top - pad.bottom);
+        ctx.clearRect(0, 0, w, h);
+        ctx.font = "11px Space Grotesk, Segoe UI, system-ui, sans-serif";
+        ctx.fillStyle = "#8b9bb4";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+        for (let i = 0; i < 4; i += 1) {
+            const v = max - (span * i) / 3;
+            ctx.beginPath(); ctx.moveTo(pad.left, y(v)); ctx.lineTo(w - pad.right, y(v)); ctx.stroke();
+            ctx.fillText(formatNumber(v, 0), 4, y(v) + 4);
+        }
+        // Start balance reference.
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.5)";
+        ctx.beginPath(); ctx.moveTo(pad.left, y(start)); ctx.lineTo(w - pad.right, y(start)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        points.forEach((p, i) => (i ? ctx.lineTo(x(i), y(p.equity)) : ctx.moveTo(x(i), y(p.equity))));
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#8b9bb4";
+        ctx.fillText(points[0].day || "", pad.left, h - 6);
+        const lastLabel = points[points.length - 1].day || "";
+        ctx.fillText(lastLabel, w - pad.right - ctx.measureText(lastLabel).width, h - 6);
+    }
+
+    function renderEvidence(summary) {
+        if (!evidenceEl || !summary) return;
+        lastEvidence = summary;
+        const rule = summary.rule || {};
+        const lead = document.getElementById("evidence-lead");
+        lead.textContent = `Replayed on OANDA US30 5-minute bars from ${summary.period[0]} to ${summary.period[1]} ` +
+            `(${summary.sessions} sessions) with real spreads and slippage. The rule was tuned on data before ` +
+            `${summary.test.from} and then checked on the months after it, which it never saw.`;
+        const tiles = [
+            ["Win rate", pct(summary.win_rate), `${summary.trades} trades, about ${summary.trades_per_month} a month`],
+            ["Average result", `${signed(summary.avg_r, 3)} R`, `win ${signed(summary.avg_win_r, 2)} R, loss ${signed(summary.avg_loss_r, 2)} R`],
+            ["Profit factor", formatNumber(summary.profit_factor, 2), "gross won / gross lost"],
+            ["Worst drawdown", `${formatNumber(summary.max_drawdown_r, 1)} R`, "1 R = one full stop"],
+            ["Tuning months", pct(summary.train.win_rate), `${summary.train.n} trades, ${signed(summary.train.avg_r, 3)} R each`],
+            ["Unseen months", pct(summary.test.win_rate), `${summary.test.n} trades, ${signed(summary.test.avg_r, 3)} R each`]
+        ];
+        document.getElementById("evidence-tiles").innerHTML = tiles.map(([label, value, note]) =>
+            `<div class="evidence-tile"><div class="tile-label">${label}</div><div class="tile-value">${escapeHtml(value)}</div><div class="tile-note">${escapeHtml(note)}</div></div>`).join("");
+        document.getElementById("evidence-curve-caption").textContent =
+            `Account balance from ${formatNumber(summary.curve_balance, 0)}, compounding at 0.3% risk per trade`;
+        document.getElementById("evidence-months").innerHTML = (summary.monthly || []).map((m) =>
+            `<div class="evidence-month ${m.sum_r >= 0 ? "up" : "down"}" title="${m.n} trades, ${pct(m.win_rate)} won">` +
+            `${escapeHtml(m.month)}<strong>${signed(m.sum_r, 1)} R</strong>${m.n} tr, ${pct(m.win_rate)}</div>`).join("");
+        const accounts = Object.entries(summary.accounts || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+        document.getElementById("evidence-accounts").innerHTML =
+            `<thead><tr><th>Start balance</th><th>Trades taken</th><th>Skipped (stop too wide)</th><th>Result</th><th>Worst dip</th></tr></thead><tbody>` +
+            accounts.map(([, a]) => `<tr><td>${formatNumber(a.start, 0)}</td><td>${a.taken}</td>` +
+                `<td class="${a.skipped_unaffordable ? "bad-text" : ""}">${a.skipped_unaffordable}</td>` +
+                `<td class="${a.return_pct >= 0 ? "ok-text" : "bad-text"}">${signed(a.return_pct, 1)}%</td><td>${formatNumber(a.max_drawdown_pct, 1)}%</td></tr>`).join("") + `</tbody>`;
+        const ticks = summary.tick_check || {};
+        const tickRows = (ticks.rows || []).filter((r) => r.r != null);
+        document.getElementById("evidence-ticks").innerHTML = tickRows.length
+            ? `<thead><tr><th>Day</th><th>Side</th><th>Gap</th><th>Spread</th><th>Exit</th><th>R</th></tr></thead><tbody>` +
+              tickRows.map((r) => `<tr><td>${escapeHtml(r.day)}</td><td>${escapeHtml(r.side)}</td><td>${formatNumber(r.gap_pct, 2)}%</td>` +
+                `<td>${formatNumber(r.spread, 1)}</td><td>${escapeHtml(r.outcome)}</td><td class="${r.r >= 0 ? "ok-text" : "bad-text"}">${signed(r.r, 2)}</td></tr>`).join("") +
+              `<tr><th colspan="5">${ticks.wins}/${ticks.n} won</th><th>${signed(ticks.sum_r, 2)}</th></tr></tbody>`
+            : `<tbody><tr><td>No cached tick days with a setup yet.</td></tr></tbody>`;
+        document.getElementById("evidence-note").textContent =
+            `Costs: ${summary.costs}. Rule: gaps ${rule.gap_pct?.[0]}-${rule.gap_pct?.[1]}%, 5-day RSI at least ${rule.rsi_min}, ` +
+            `target ${formatNumber((rule.fill || 1) * 100, 0)}% of the gap, stop ${rule.stop_gap} gaps, exit ${rule.exit_time_ny} New York. ` +
+            `At 0.3% risk the minimum lot needs a balance of about ${formatNumber(summary.balance_needed_for_all_trades, 0)} to take every setup ` +
+            `(median ${formatNumber(summary.balance_needed_for_median_trade, 0)}); smaller balances skip the wider stops. ` +
+            `A backtest is evidence, not a promise: months with a strong sell-off lose.`;
+        drawEvidenceCurve(summary);
+    }
+
+    async function refreshEvidence() {
+        if (!evidenceEl) return;
+        const response = await dashboardFetch("/api/evidence");
+        if (!response.ok) {
+            document.getElementById("evidence-lead").textContent =
+                "No backtest yet. Run: python tools/gapfade_backtest.py";
+            return;
+        }
+        renderEvidence(await response.json());
+    }
+    window.addEventListener("resize", () => lastEvidence && drawEvidenceCurve(lastEvidence));
+    // endregion
+
     async function refreshRates() {
         const response = await dashboardFetch("/api/rates");
         if (!response.ok) {
@@ -625,12 +854,24 @@
         const rates = data.rates || [];
         if (ratesTimeframeEl) ratesTimeframeEl.textContent = data.timeframe || "--";
         if (ratesLookbackEl) ratesLookbackEl.textContent = data.lookback ?? "--";
-        const trendGate = data.strategy_checklist?.trend || {};
-        if (ratesTrendEl) {
-            ratesTrendEl.textContent = trendGate.long_all_above ? "Up (green run)" : (trendGate.short_all_below ? "Down (red run)" : "--");
+        const isGapFade = data.strategy_checklist?.strategy === "gapfade";
+        if (isGapFade) {
+            const setup = data.strategy_checklist.setup || {};
+            if (ratesTrendEl) {
+                ratesTrendEl.textContent = setup.gap_points != null
+                    ? `Gap ${setup.gap_points > 0 ? "up" : "down"} ${formatNumber(setup.gap_pct, 2)}%`
+                    : "Waiting for 09:30";
+            }
+            if (condTrendLongEl) condTrendLongEl.checked = setup.gap_pass === true;
+            if (condTrendShortEl) condTrendShortEl.checked = setup.rsi_pass === true;
+        } else {
+            const trendGate = data.strategy_checklist?.trend || {};
+            if (ratesTrendEl) {
+                ratesTrendEl.textContent = trendGate.long_all_above ? "Up (green run)" : (trendGate.short_all_below ? "Down (red run)" : "--");
+            }
+            if (condTrendLongEl) condTrendLongEl.checked = trendGate.long_all_above === true;
+            if (condTrendShortEl) condTrendShortEl.checked = trendGate.short_all_below === true;
         }
-        if (condTrendLongEl) condTrendLongEl.checked = trendGate.long_all_above === true;
-        if (condTrendShortEl) condTrendShortEl.checked = trendGate.short_all_below === true;
         if (ratesCountEl) ratesCountEl.textContent = data.count ?? rates.length ?? "--";
         if (ratesLastTimeEl) {
             const last = rates[rates.length - 1];
@@ -639,6 +880,12 @@
             } else {
                 ratesLastTimeEl.textContent = "--";
             }
+        }
+        if (isGapFade && !chartState.initialised && rates.length > 200) {
+            // Start on roughly the last day of 5-minute bars instead of all of them.
+            chartState.zoom = rates.length / 200;
+            chartState.offset = rates.length;
+            chartState.initialised = true;
         }
         lastRates = rates;
         lastEmaSeries = [];
@@ -686,6 +933,7 @@
     updateWindowCountdown();
     setInterval(updateWindowCountdown, 1_000);
     poll(refreshRates, 5000);
+    poll(refreshEvidence, 60000);
 
     if (maxSpreadEl) {
         maxSpreadEl.textContent = maxSpreadLimit > 0 ? maxSpreadLimit.toFixed(2) : "disabled";

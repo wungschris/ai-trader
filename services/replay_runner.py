@@ -68,11 +68,15 @@ class ReplayRunner:
     def _run(self, days: int, train: bool) -> None:
         try:
             params = dict(self.engine.settings.strategy.params)
+            name = str(getattr(self.engine.settings.strategy.name, "value", ""))
+            if name == "gapfade":
+                self._run_gapfade(params)
+                return
             last = (datetime.now(UTC) - timedelta(days=1)).date()
             sessions = trading_days(last, days)
             store = SharedHistoryStore(
                 self.engine,
-                broker_offset_seconds=self.engine.mt5_client.broker_time_offset,
+                broker_offset_seconds=self.engine.mt5_client._fixed_offset,
                 terminal_path=params.get("terminal_path"),
             )
             trades, summary = run_days(
@@ -118,3 +122,24 @@ class ReplayRunner:
             self.logger.exception("Replay failed")
             with self._lock:
                 self._state = {"running": False, "message": f"Replay failed: {exc}"}
+
+    def _run_gapfade(self, params: dict[str, Any]) -> None:
+        """GapFade replays the full M5 history and refreshes the evidence panel."""
+        from services.gapfade_evidence import build_evidence
+
+        balance = float(getattr(self.engine.account_info, "balance", 0) or 1000.0)
+        summary = build_evidence(params, balance)
+        brief = {
+            k: summary.get(k)
+            for k in ("trades", "win_rate", "avg_r", "profit_factor", "max_drawdown_r")
+        }
+        with self._lock:
+            self._state = {
+                "running": False,
+                "message": "GapFade evidence rebuilt from the full history",
+                "finished_utc": datetime.now(UTC).isoformat(),
+                "summary": brief,
+                "samples_added": 0,
+                "trades": [],
+            }
+        self.logger.info("GapFade evidence: %s", brief)
