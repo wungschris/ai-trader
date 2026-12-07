@@ -1,4 +1,9 @@
-"""Execute the locked DEE2 signal through the connected OANDA demo terminal."""
+"""Execute the locked strategy signal through the connected OANDA demo terminal.
+
+Entries pass the strategy trigger, the Jev score and the local model score, then the
+account risk checks: the planned loss stays within ``max_account_risk_pct`` (0.3%) of the
+balance and the target never exceeds ``max_reward_multiple`` (2x) of the stop distance.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,6 @@ import sqlite3
 import time
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
-from datetime import time as clock_time
 from decimal import Decimal
 from http.client import HTTPException
 from pathlib import Path
@@ -28,10 +32,40 @@ MAGIC = 308814
 SERVER = "OANDA_AU-Demo-1"
 UI_TEST = "Dashboard order test"
 QUESTION = (
-    "For the supplied locked US30 DEE2 gap confirmation and hold setup, what is the "
-    "probability the executable exit quote reaches the planned target before the stop "
-    "and before session end? Use only the supplied observations."
+    "The supplied US30 setup is a gap run away from the closed M5 EMA, a weak counter-move "
+    "that did not close the gap, and a live trigger at the start of the move back. What is the "
+    "probability the executable exit quote reaches the planned target before the stop, the "
+    "time stop and the financing safeguard at financing_exit_utc? Use only the supplied observations."
 )
+SCORE_MODES = ("blend", "jev", "local")
+
+
+def blend_scores(jev: float | None, local: float | None, params: dict) -> tuple[float | None, str]:
+    """Combine the Jev and local probabilities according to the preset."""
+    mode = str(params.get("score_mode", "blend")).lower()
+    if mode not in SCORE_MODES:
+        mode = "blend"
+    jev_required = bool(params.get("jev_required", False))
+    if mode == "jev" or (jev_required and local is None):
+        return (jev, "jev") if jev is not None else (None, "Jev score unavailable")
+    if mode == "local":
+        return (local, "local") if local is not None else (None, "Local model not trained")
+    if jev is None and jev_required:
+        return None, "Jev score unavailable"
+    jev_weight = max(0.0, float(params.get("jev_weight", 0.5)))
+    local_weight = max(0.0, float(params.get("local_weight", 0.5)))
+    parts = []
+    labels = []
+    if jev is not None and jev_weight > 0:
+        parts.append((jev, jev_weight))
+        labels.append("jev")
+    if local is not None and local_weight > 0:
+        parts.append((local, local_weight))
+        labels.append("local")
+    if not parts:
+        return None, "No score available"
+    total = sum(w for _, w in parts)
+    return sum(v * w for v, w in parts) / total, "+".join(labels)
 
 
 def net(deal: mt5.TradeDeal) -> float:
@@ -65,6 +99,7 @@ class DemoExecution:
         self.last_close = None
         self._logged_deals: set[int] = set()
         self.research = None
+        self.local_model = None
         with closing(self.connect()) as db, db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS ui_requests(id TEXT PRIMARY KEY, bar INTEGER UNIQUE);
@@ -76,6 +111,10 @@ class DemoExecution:
                 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, bar INTEGER, utc TEXT, detail TEXT);
             """)
 
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(signals)")}
+            for column in ("jev_score REAL", "local_score REAL", "score_source TEXT"):
+                if column.split()[0] not in columns:
+                    db.execute(f"ALTER TABLE signals ADD COLUMN {column}")
             db.execute(
                 "UPDATE signals SET state='skipped', reason='Interrupted before submission' "
                 "WHERE version=? AND state IN ('checking','checked','queued')",
@@ -262,15 +301,24 @@ class DemoExecution:
             self.account(engine)
             deals = self.history(engine, now)
             self.log_deals(engine, deals)
-            self.reconcile(engine, deals, allowed, fresh(tick, now))
+            self.reconcile(engine, deals, now, fresh(tick, now))
             self.process_test(engine, now, tick)
             if not self.key:
                 raise RuntimeError("Jev key missing")
             if not fresh(tick, now):
                 raise RuntimeError("Waiting for a current US30 quote")
-            self.status = "Waiting for DEE2" if allowed else "Outside the entry window"
+            self.status = (
+                f"Waiting for a {self.strategy_label(engine)} setup"
+                if allowed
+                else "Financing safeguard active"
+            )
         except RuntimeError as exc:
             self.status = str(exc)
+
+    @staticmethod
+    def strategy_label(engine: TradingEngine) -> str:
+        name = engine.settings.strategy.name
+        return str(getattr(name, "value", name)).upper()
 
     def entry_request(
         self,
@@ -285,10 +333,10 @@ class DemoExecution:
     ) -> dict:
         params = engine.settings.strategy.params
         account = self.account(engine)
-        if engine._stop_event.is_set() or (
-            not ui_test and not engine.scheduler.is_allowed(now)
-        ):
-            raise RuntimeError("Entry window closed or engine stopping")
+        if engine._stop_event.is_set():
+            raise RuntimeError("Engine stopping")
+        if not engine.scheduler.is_allowed(now):
+            raise RuntimeError("Financing safeguard active")
         if not fresh(tick, now) or (
             not ui_test and int(tick.timestamp.timestamp()) // 60 != bar // 60
         ):
@@ -339,27 +387,38 @@ class DemoExecution:
                     "Dashboard tests require minimum volume and two-way trading"
                 )
         else:
-            anchor = engine.latest_rates[-1]["high" if buy else "low"]
-            if price <= anchor if buy else price >= anchor:
-                raise RuntimeError("Confirmation shadow hold lost")
+            trigger = plan.get("trigger_level")
+            if trigger is not None:
+                if price <= trigger if buy else price >= trigger:
+                    raise RuntimeError("Trigger level lost")
+            else:
+                anchor = engine.latest_rates[-1]["high" if buy else "low"]
+                if price <= anchor if buy else price >= anchor:
+                    raise RuntimeError("Confirmation shadow hold lost")
         sign = 1 if buy else -1
-        distance = sign * (price - plan["sl"])
-        if (
-            distance <= 0
-            or tick.spread
-            > min(
-                params["max_spread"] * info.trade_tick_size,
-                distance * params["max_spread_stop_ratio"],
+        if (price - plan["sl"]) * sign <= 0:
+            raise RuntimeError("Stop is on the wrong side of the entry price")
+        spread_limit = params["max_spread"] * info.trade_tick_size
+        if tick.spread > spread_limit + 1e-9:
+            raise RuntimeError(
+                f"Spread {tick.spread:.2f} exceeds the {spread_limit:.2f}-point ceiling"
             )
-            + 1e-9
-        ):
-            raise RuntimeError("Spread exceeds the strategy limit")
         deviation = engine.settings.live_order_deviation
         slip = deviation * info.point
         if abs(price - plan["entry"]) > slip + 1e-9:
             raise RuntimeError(
                 "Price moved beyond the configured deviation from the scored entry"
             )
+        max_multiple = min(2.0, float(params.get("max_reward_multiple", 2.0)))
+        if (plan["tp"] - price) * sign > max_multiple * (price - plan["sl"]) * sign + slip + 1e-9:
+            raise RuntimeError(
+                f"Target exceeds {max_multiple:.1f}x the stop distance"
+            )
+        risk_cap = min(
+            float(params["max_account_risk_pct"]),
+            float(plan.get("max_loss_pct", params["max_account_risk_pct"])),
+            remaining / account.balance,
+        )
         volume, sl, tp = engine.live_broker._risk_checked_order(
             "US30",
             TradeAction(side),
@@ -368,11 +427,9 @@ class DemoExecution:
             tick.ask + (slip if buy else 0),
             plan["sl"],
             plan["tp"],
-            min(params["max_account_risk_pct"], remaining / account.balance),
+            risk_cap,
             account.balance,
         )
-        if tick.spread > sign * (price - sl) * params["max_spread_stop_ratio"] + 1e-9:
-            raise RuntimeError("Spread exceeds aligned stop-distance limit")
         return self.request(
             engine,
             side,
@@ -437,17 +494,25 @@ class DemoExecution:
         plan = result.metadata.get("plan")
         if bar is None or not plan or plan.get("side") != side:
             return
+        end = engine.scheduler.window_end(now)
+        if end is None:
+            return
+        params = engine.settings.strategy.params
+        checklist = result.metadata.get("checklist") or {}
         state = {
             "symbol": "US30",
-            "strategy": "DEE2",
+            "strategy": self.strategy_label(engine),
+            "entry_mode": plan.get("entry_mode"),
             "side": side,
             "plan": plan,
+            "features": plan.get("features"),
             "closed_m5_ema14": engine.latest_ema_60d,
-            "closed_m1": engine.latest_rates[-8:],
-            "setup": result.metadata.get("checklist"),
+            "closed_m1": engine.latest_rates[-12:],
+            "setup": {k: checklist.get(k) for k in ("pattern", "trade", "risk", "trend")},
             "quote": tick.model_dump(mode="json"),
             "utc": now.isoformat(),
-            "session_end_utc": engine.settings.scheduler.end_time,
+            "financing_exit_utc": end.isoformat(),
+            "max_hold_minutes": plan.get("max_hold_minutes"),
         }
         with closing(self.connect()) as db, db:
             inserted = db.execute(
@@ -459,21 +524,39 @@ class DemoExecution:
                 return
         try:
             self.entry_request(engine, side, plan, tick, bar, datetime.now(UTC))
-            if not self.key:
-                raise RuntimeError("Jev key missing")
             started = time.monotonic()
-            answer = score_candidate(self.key, state, QUESTION)
+            jev_score = None
+            jev_label = "jev unavailable"
+            if self.key:
+                try:
+                    answer = score_candidate(self.key, state, QUESTION)
+                    jev_score = answer["probability"]
+                    jev_label = str(answer["model"])
+                except (RuntimeError, ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
+                    jev_label = f"jev failed: {exc}"
+                    engine.logger.warning("Jev scoring failed: %s", exc)
+            else:
+                jev_label = "Jev key missing"
+            local_score = None
+            features = plan.get("features")
+            if self.local_model is not None and isinstance(features, dict):
+                local_score = self.local_model.predict(features)
+            score, source = blend_scores(jev_score, local_score, params)
             scored = datetime.now(UTC)
-            score = answer["probability"]
             self.record(
                 bar,
                 "scored",
-                str(answer["model"]),
+                f"{source} / {jev_label}",
                 score=score,
+                jev_score=jev_score,
+                local_score=local_score,
+                score_source=source,
                 response_utc=scored.isoformat(),
             )
+            if score is None:
+                raise RuntimeError(source)
             if time.monotonic() - started > 5:
-                raise RuntimeError("Jev response exceeded 5 seconds")
+                raise RuntimeError("Scoring exceeded 5 seconds")
             deadline = time.monotonic() + 2
             quote = engine.mt5_client.get_tick("US30")
             while quote and quote.timestamp < scored and time.monotonic() < deadline:
@@ -490,16 +573,20 @@ class DemoExecution:
                 request=json.dumps(req),
             )
             if self.research:
-                end = datetime.combine(
-                    scored.date(),
-                    clock_time.fromisoformat(engine.settings.scheduler.end_time),
-                    UTC,
-                )
                 self.research.track_plan(
-                    bar, side, req, quote, end, score, self.version
+                    bar,
+                    side,
+                    req,
+                    quote,
+                    end,
+                    score,
+                    self.version,
+                    features=features,
+                    kind=self.strategy_label(engine),
                 )
-            if score < engine.settings.strategy.params["jev_min_probability"]:
-                raise RuntimeError("Jev score below 50%")
+            threshold = float(params.get("min_probability", params.get("jev_min_probability", 0.5)))
+            if score < threshold:
+                raise RuntimeError(f"Score {score * 100:.0f}% below the {threshold * 100:.0f}% threshold")
             self.submit(engine, bar, req, closing_position=False)
         except (
             RuntimeError,
@@ -605,7 +692,7 @@ class DemoExecution:
         self,
         engine: TradingEngine,
         deals: list[mt5.TradeDeal],
-        allowed: bool,
+        now: datetime,
         quote_ok: bool,
     ) -> None:
         with closing(self.connect()) as db:
@@ -703,7 +790,14 @@ class DemoExecution:
                         "Exit order finished with remaining position volume",
                     )
             elif (
-                (row["version"] == UI_TEST or not allowed)
+                (
+                    row["version"] == UI_TEST
+                    or now
+                    >= engine.scheduler.financing_exit_at(
+                        datetime.fromisoformat(row["utc"])
+                    )
+                    or self.time_stop_due(row, history, engine, now)
+                )
                 and quote_ok
                 and current
                 and current.magic == MAGIC
@@ -721,10 +815,37 @@ class DemoExecution:
                     tick,
                     None,
                     None,
-                    "dashboard-close" if row["version"] == UI_TEST else "dee2j-session",
+                    "dashboard-close"
+                    if row["version"] == UI_TEST
+                    else "dee2j-timestop"
+                    if self.time_stop_due(row, history, engine, now)
+                    else "dee2j-financing",
                 )
                 req["position"] = current.ticket
                 self.submit(engine, row["bar"], req, closing_position=True)
+
+    @staticmethod
+    def time_stop_due(row, history, engine: TradingEngine, now: datetime) -> bool:
+        """True once a strategy position has been open longer than its planned hold."""
+        if row["version"] == UI_TEST or not row["inputs"]:
+            return False
+        try:
+            minutes = int((json.loads(row["inputs"]).get("plan") or {}).get("max_hold_minutes") or 0)
+        except (ValueError, TypeError, AttributeError):
+            return False
+        if minutes <= 0:
+            return False
+        entries = [
+            d.time
+            for d in history
+            if d.entry == mt5.DEAL_ENTRY_IN and getattr(d, "time", None)
+        ]
+        if not entries:
+            return False
+        opened = datetime.fromtimestamp(
+            min(entries) - engine.mt5_client.broker_time_offset, UTC
+        )
+        return now >= opened + timedelta(minutes=minutes)
 
     def version_summary(self, version: str) -> dict:
         with closing(self.connect()) as db:
@@ -766,4 +887,5 @@ class DemoExecution:
             "version": self.version,
             "decisions": rows,
             "dashboard_test": dict(latest) if latest else None,
+            "local_model": self.local_model.info() if self.local_model else None,
         }

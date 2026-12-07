@@ -340,8 +340,9 @@
         .step-chip.pass .step-chip-state { color: var(--success); }
         .step-chip.fail .step-chip-state { color: var(--danger); }
         .step-chip.wait .step-chip-state { color: #fbbf24; }
+        .step-summary-grid--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         @media (max-width: 560px) {
-            .step-summary-grid { grid-template-columns: 1fr; }
+            .step-summary-grid, .step-summary-grid--four { grid-template-columns: 1fr; }
         }
         .checklist-row {
             display: flex;
@@ -426,16 +427,18 @@
                 <span id="engine-status" class="value">{{ 'running' if status.running else 'stopped' }}</span>
             </div>
             <div class="metric">
-                <span>Trading window
-                    <span class="tooltip" data-tooltip="Scheduler blocks trading outside the configured UTC time window and days.">?</span>
-                </span>
-                <span id="scheduler-status" class="value" data-next-open="{{ status.next_window_open_utc.isoformat() if status.next_window_open_utc else '' }}">{{ 'Open' if status.scheduler_allowed else 'Closed' }}</span>
+                <span>Strategy entries</span>
+                <span id="scheduler-status" class="value">{{ 'Watching broker quotes' if status.scheduler_allowed else 'Paused before financing' }}</span>
+            </div>
+            <div class="metric">
+                <span>Close before financing</span>
+                <time id="financing-exit" class="value small">{{ status.financing_exit_utc or 'Checking' }}</time>
             </div>
             <div class="metric">
                 <span>Broker market
-                    <span class="tooltip" data-tooltip="Determined from MT5 tick freshness. Closed if no quotes recently.">?</span>
+                    <span class="tooltip" data-tooltip="Inferred from recent valid MT5 bid and ask quotes. Quote silence alone cannot confirm a session closure.">?</span>
                 </span>
-                <span id="market-status" class="value">{{ 'Open' if status.market_open else 'Closed' }}</span>
+                <span id="market-status" class="value">{{ status.market_status|default('Checking quotes') }}</span>
             </div>
             <div class="metric">
                 <span>Last action
@@ -458,8 +461,16 @@
                 <span id="account-equity" class="value">{{ account.get('equity') or 'N/A' }}</span>
             </div>
             <div class="metric">
-                <span>Risk per trade</span>
-                <span id="risk-pct" class="value small">{{ '%.2f'|format((settings.strategy.params.get('risk_pct',0.003) * 100)) }}%</span>
+                <span>Max loss per position</span>
+                <span id="risk-pct" class="value small">{{ '%.2f'|format((settings.strategy.params.get('max_loss_pct', settings.strategy.params.get('max_account_risk_pct', 0.003)) * 100)) }}% of balance</span>
+            </div>
+            <div class="metric">
+                <span>Max reward per position</span>
+                <span class="value small">{{ '%.1f'|format(settings.strategy.params.get('max_reward_multiple', 2.0)) }} x the stop distance</span>
+            </div>
+            <div class="metric">
+                <span>Strategy</span>
+                <span class="value small">{{ settings.strategy.name.value|upper }} / {{ settings.strategy.params.get('entry_mode', 'reversal') }}</span>
             </div>
         </div>
         <div class="panel panel--monitor">
@@ -483,9 +494,12 @@
                     </div>
                     <div class="metric">
                         <span>Spread (index pts)
-                            <span class="tooltip" data-tooltip="Spread shown in index points (ask-bid / trade tick size).">?</span>
+                            <span class="tooltip" data-tooltip="Spread in index points, calculated as ask minus bid.">?</span>
                         </span>
                         <span id="tick-spread-index" class="value">--</span>
+                    </div>
+                    <div class="metric">
+                        <span>Last quote</span><span id="tick-time" class="value">Connecting</span>
                     </div>
                     <div class="metric">
                         <span id="ema-label">EMA({{ settings.strategy.params.ema_long }}) on closed {{ settings.strategy.params.ema_source_timeframe }}
@@ -513,13 +527,16 @@
                     <div class="notice warning" id="ema-series-warning" style="display:none;"></div>
                         <div class="chart-legend">
                             <span class="legend-item"><span class="legend-swatch legend-ema"></span>EMA series</span>
-                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>G candles</span>
-                            <span class="legend-item"><span class="legend-swatch legend-reference"></span>R candles</span>
-                            <span>Rule: trade is blocked if EMA series is missing for required candles.</span>
+                            <span class="legend-item"><span class="legend-swatch legend-gap"></span>G: gap run</span>
+                            <span class="legend-item"><span class="legend-swatch legend-reference"></span>C: counter-move</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee"></span>TRIG</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>SL</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background:#4ade80"></span>TP</span>
+                            <span>Levels appear once the pattern is armed.</span>
                         </div>
                         <div class="conditions">
-                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Pattern candles above EMA</label>
-                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Pattern candles below EMA</label>
+                            <label class="condition"><input id="cond-trend-long" type="checkbox" disabled />Gap run above EMA</label>
+                            <label class="condition"><input id="cond-trend-short" type="checkbox" disabled />Gap run below EMA</label>
                             <label class="condition"><input id="cond-ema60-long" type="checkbox" disabled />Last close &gt;= EMA</label>
                             <label class="condition"><input id="cond-ema60-short" type="checkbox" disabled />Last close &lt; EMA</label>
                             <label class="condition"><input id="cond-agree" type="checkbox" disabled />EMA gate satisfied</label>
@@ -536,30 +553,36 @@
                             <div class="plan-row"><span>SL</span><span id="plan-sl" class="value">--</span></div>
                             <div class="plan-row"><span>TP</span><span id="plan-tp" class="value">--</span></div>
                             <div class="plan-row"><span>Lots</span><span id="plan-lots" class="value">--</span></div>
+                            <div class="plan-row"><span>Reward / risk</span><span id="plan-rr" class="value">--</span></div>
                             <div class="plan-row"><span>Reason</span><span id="plan-reason" class="value">--</span></div>
                             <div class="plan-row"><span>Updated</span><span id="plan-updated" class="value">--</span></div>
                         </div>
                     </div>
                     <div class="checklist-box">
-                        <h4 class="plan-title">DEE2 Step-by-Step Checklist</h4>
-                        <div class="checklist-subtitle">Track live gap build, overlap-free gap, confirmation subtraction, and confirmation-body hold timer before entry.</div>
+                        <h4 class="plan-title">Gap Chase checklist</h4>
+                        <div class="checklist-subtitle">1 gap away from the EMA, 2 counter-move that does not close it, 3 live trigger at the start of the move back, 4 plan inside the 0.3% loss and 2R reward caps.</div>
                         <div id="dee-checklist" class="checklist-grid">
                             <div class="checklist-section">
                                 <h5>STEP TRACKER</h5>
-                                <div class="step-summary-grid">
+                                <div class="step-summary-grid step-summary-grid--four">
                                     <div class="step-chip wait">
-                                        <div class="step-chip-title">STEP 1</div>
-                                        <div class="step-chip-label">GAP BUILD</div>
+                                        <div class="step-chip-title">1</div>
+                                        <div class="step-chip-label">GAP</div>
                                         <div class="step-chip-state">WAIT</div>
                                     </div>
                                     <div class="step-chip wait">
-                                        <div class="step-chip-title">STEP 2</div>
-                                        <div class="step-chip-label">CONFIRM + EMA</div>
+                                        <div class="step-chip-title">2</div>
+                                        <div class="step-chip-label">CONFIRM</div>
                                         <div class="step-chip-state">WAIT</div>
                                     </div>
                                     <div class="step-chip wait">
-                                        <div class="step-chip-title">STEP 3</div>
-                                        <div class="step-chip-label">BODY HOLD</div>
+                                        <div class="step-chip-title">3</div>
+                                        <div class="step-chip-label">TRIGGER</div>
+                                        <div class="step-chip-state">WAIT</div>
+                                    </div>
+                                    <div class="step-chip wait">
+                                        <div class="step-chip-title">4</div>
+                                        <div class="step-chip-label">PLAN</div>
                                         <div class="step-chip-state">WAIT</div>
                                     </div>
                                 </div>

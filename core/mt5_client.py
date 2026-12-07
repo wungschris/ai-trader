@@ -131,9 +131,14 @@ class MT5Client:
     def get_tick(self, symbol: str) -> Optional[TickData]:
         if not self.symbol_select(symbol):
             return None
+        return self.read_selected_tick(symbol)
+
+    def read_selected_tick(self, symbol: str) -> Optional[TickData]:
+        """Read an already selected symbol without changing the terminal connection."""
+        if not self._attached:
+            return None
         tick = mt5.symbol_info_tick(symbol)
         if tick is None:
-            self.logger.warning("symbol_info_tick(%s) failed: %s", symbol, mt5.last_error())
             return None
         spread = max(0.0, round(tick.ask - tick.bid, 10))
         ts = datetime.fromtimestamp(tick.time_msc / 1000 - self.broker_time_offset, tz=timezone.utc)

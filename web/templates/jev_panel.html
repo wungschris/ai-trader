@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="/static/jev.css">
 <section id="jev-insights" aria-labelledby="jev-heading">
   <div class="jev-top"><h2 id="jev-heading">US30 broker orders</h2><span id="jev-status" role="status">Connecting...</span></div>
-  <p>DEE2 must confirm the gap and hold. Jev scores the proposed trade. A score of 50% or higher qualifies for the final MT5 quote and risk checks.</p>
+  <p>Gap Chase must arm (gap, weak counter-move, live trigger). The plan is then scored by Jev and by the local model trained on settled outcomes. The blended score must reach the threshold before the final MT5 quote and risk checks: at most 0.3% of the balance at risk, and a target no further than twice the stop distance.</p>
   <section aria-labelledby="test-heading">
     <h3 id="test-heading">Demo execution test</h3>
     <p>Buy the broker minimum on US30 with a protective stop, then close the test position immediately. Both fills appear in Live Logs.</p>
@@ -11,14 +11,27 @@
   <label for="jev-selection">Inspect a decision</label>
   <select id="jev-selection"><option>Latest decision</option></select>
   <div class="jev-columns">
-    <article><h3>Strategy</h3><strong id="jev-rule">Waiting for DEE2</strong><p id="jev-levels"></p></article>
-    <article><h3>Jev decision</h3><strong id="jev-score">&mdash;</strong><p id="jev-score-detail"></p></article>
+    <article><h3>Strategy</h3><strong id="jev-rule">Waiting for a setup</strong><p id="jev-levels"></p></article>
+    <article><h3>Scores</h3><strong id="jev-score">&mdash;</strong><p id="jev-score-detail"></p></article>
     <article><h3>OANDA demo</h3><strong id="jev-outcome">Waiting for a broker order</strong><p id="jev-result"></p></article>
   </div>
   <details><summary>Decision inputs and broker response</summary><pre id="jev-record"></pre></details>
+  <section aria-labelledby="model-heading">
+    <h3 id="model-heading">Local model and replay</h3>
+    <p id="jev-model-status">Local model status unavailable.</p>
+    <div class="jev-actions">
+      <label>Sessions <input type="number" id="jev-replay-days" min="1" max="60" value="20"></label>
+      <label><input type="checkbox" id="jev-replay-train" checked> feed the local model</label>
+      <button type="button" id="jev-replay">Replay recent sessions</button>
+      <button type="button" id="jev-retrain" class="secondary">Retrain local model</button>
+    </div>
+    <p id="jev-replay-status" role="status"></p>
+    <details><summary>Replay summary and recent replay trades</summary><pre id="jev-replay-detail"></pre></details>
+    <details><summary>Local model weights</summary><pre id="jev-model-detail"></pre></details>
+  </section>
   <details><summary>Forward strategy comparison</summary>
     <p id="jev-comparison"></p><p id="jev-opening"></p>
-    <p>Each setup uses the executable bid or ask for its exit. Measurements end at the first stop, target, session close, or 15 minutes. Favorable and adverse excursions cover the full 15 minutes.</p>
+    <p>Each setup uses the executable bid or ask for its exit. The separate two-candle comparison uses a spread cap of one-third of its stop distance. Measurements follow the price until it reaches the stop or target, or the financing safeguard takes effect. Settled strategy measurements become local model samples.</p>
     <details><summary>Recent measurements in index points</summary><pre id="jev-measurements"></pre></details>
   </details>
 </section>

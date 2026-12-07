@@ -7,12 +7,18 @@ from .models import StrategyName
 
 
 def load_strategy(name: StrategyName, symbol: str, params: Dict[str, Any], logger):
+    strategy_cls = strategy_class(name)
+    return strategy_cls(symbol=symbol, params=params or {}, logger=logger)
+
+
+def strategy_class(name: StrategyName):
     from .strategies.dee import DeeStrategy
     from .strategies.dee2 import Dee2Strategy
+    from .strategies.gapchase import GapChaseStrategy
 
     mapping = {
         StrategyName.DEE: DeeStrategy,
         StrategyName.DEE2: Dee2Strategy,
+        StrategyName.GAPCHASE: GapChaseStrategy,
     }
-    strategy_cls = mapping.get(name, DeeStrategy)
-    return strategy_cls(symbol=symbol, params=params or {}, logger=logger)
+    return mapping.get(name, DeeStrategy)

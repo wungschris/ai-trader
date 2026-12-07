@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import threading
@@ -12,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from core.live_broker import LiveBroker
 from core.logging_utils import InMemoryLogStore
 from core.models import (
     AppSettings,
@@ -19,16 +21,15 @@ from core.models import (
     ManualCloseRequest,
     ManualTradeRequest,
     PositionData,
+    SettingsStore,
     SignalAction,
     TickData,
     TradeAction,
 )
 from core.mt5_client import MT5Client
-from core.live_broker import LiveBroker
 from core.risk import RiskManager
 from core.scheduler import TradingScheduler
 from core.strategy_loader import load_strategy
-from core.models import SettingsStore
 
 
 class TradingEngine:
@@ -64,7 +65,7 @@ class TradingEngine:
         self.account_info = None
         self.last_heartbeat: Optional[datetime] = None
         self.engine_message: str = ""
-        self.market_open: bool = False
+        self._broker_disconnected = False
         self.latest_ema_60d: Optional[float] = None
         self.latest_rates: List[Dict[str, Any]] = []
         self.latest_rates_timeframe: Optional[str] = None
@@ -136,7 +137,7 @@ class TradingEngine:
         params = self.settings.strategy.params or {}
         terminal_path = params.get("terminal_path")
         if terminal_path and not self.mt5_client.connect_to_terminal(str(terminal_path)):
-            self.market_open = False
+            self._broker_disconnected = True
             self.latest_tick = None
             self._strategy_instance = None
             self.engine_message = self.mt5_client.connection_message
@@ -146,11 +147,8 @@ class TradingEngine:
                 self.monitor.status(now, self.engine_message)
             return
         tick = self.mt5_client.get_tick(symbol)
-        if tick:
-            self.latest_tick = tick
-            self.market_open = self._is_market_open(tick)
-        else:
-            self.market_open = False
+        self.latest_tick = tick
+        self._broker_disconnected = False
         self.account_info = self.mt5_client.get_account_info()
         self.live_positions = self.mt5_client.get_positions(symbol)
         if self.execution is None:
@@ -164,7 +162,13 @@ class TradingEngine:
             self.latest_ema_60d = None
 
         allowed = self.scheduler.is_allowed(now)
-        self.engine_message = "Scheduler open" if allowed else "Outside trading window"
+        if self.settings.scheduler.oanda_financing_buffer_minutes is not None:
+            self.engine_message = "Watching US30 for a setup" if allowed else "Financing safeguard active"
+            if allowed and (self._quote_status(tick, now) != "Open" or not 0 <= (now - tick.timestamp).total_seconds() <= 5):
+                self.engine_message = "Waiting for US30 quotes"
+                allowed = False
+        else:
+            self.engine_message = "Scheduler open" if allowed else "Outside trading window"
 
         if self.monitor:
             self.monitor.status(now, self.engine_message if tick else "US30 quote unavailable")
@@ -209,6 +213,7 @@ class TradingEngine:
         strategy_params["open_positions"] = paper_positions if self.monitor and self.execution is None else open_positions
         strategy_params["scheduler_open"] = allowed
         strategy_params["last_trade_close_time"] = last_close
+        strategy_params["now_utc"] = now
         if (
             self._strategy_instance is None
             or self._strategy_name != self.settings.strategy.name
@@ -220,6 +225,7 @@ class TradingEngine:
         else:
             self._strategy_instance.params = strategy_params
         strategy = self._strategy_instance
+        lookback = max(lookback, int(type(strategy).required_lookback(strategy_params)))
         rates = self.mt5_client.get_rates(symbol, timeframe, lookback)
         if not rates:
             if self.monitor:
@@ -301,7 +307,8 @@ class TradingEngine:
                 self._logged_hold = (live_ts, result.reason)
             if self.execution.research:
                 try:
-                    self.execution.research.observe(self, now, tick, allowed and self.market_open)
+                    quotes_active = self._quote_status(tick, datetime.now(timezone.utc)) == "Open"
+                    self.execution.research.observe(self, now, tick, allowed and quotes_active)
                 except Exception:
                     self.logger.exception("Forward outcome measurement failed")
             return
@@ -318,11 +325,18 @@ class TradingEngine:
         self._execute_signal(result.action, tick)
 
     @staticmethod
-    def _is_market_open(tick: Optional[TickData]) -> bool:
-        if not tick:
-            return False
-        age = datetime.now(timezone.utc) - tick.timestamp
-        return 0 < tick.bid <= tick.ask and 0 <= age.total_seconds() < 300
+    def _quote_status(tick: Optional[TickData], now: datetime) -> str:
+        if tick is None:
+            return "Awaiting quotes"
+        if not (0 < tick.bid <= tick.ask and math.isfinite(tick.ask)):
+            return "Invalid quote"
+        age = (now - tick.timestamp).total_seconds()
+        # MT5 and the local clock can differ by a fraction of a second.
+        if age < -1:
+            return "Quote clock mismatch"
+        if age >= 300:
+            return "No recent quotes"
+        return "Open"
 
     def _execute_signal(self, action: SignalAction, tick: TickData) -> None:
         if action not in (SignalAction.BUY, SignalAction.SELL):
@@ -622,12 +636,17 @@ class TradingEngine:
     def get_status(self) -> EngineStatus:
         now = datetime.now(timezone.utc)
         allowed = self.scheduler.is_allowed(now)
+        market_status = "Disconnected" if self._broker_disconnected else self._quote_status(self.latest_tick, now)
         return EngineStatus(
             running=self._running,
             last_heartbeat=self.last_heartbeat,
             scheduler_allowed=allowed,
+            scheduler_override_until_utc=self.scheduler.override_until(now),
             next_window_open_utc=None if allowed else self.scheduler.next_open(now),
-            market_open=self.market_open,
+            financing_exit_utc=self.scheduler.financing_exit_at(now) if self.settings.scheduler.oanda_financing_buffer_minutes is not None else None,
+            estimated_broker_open_utc=self.scheduler.estimated_broker_open(now) if self.settings.scheduler.oanda_financing_buffer_minutes is not None and market_status != "Open" else None,
+            market_open=market_status == "Open",
+            market_status=market_status,
             message=self.engine_message,
         )
 

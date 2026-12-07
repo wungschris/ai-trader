@@ -5,7 +5,7 @@ import json
 import re
 import threading
 from dataclasses import dataclass
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -23,6 +23,7 @@ class StrategyName(str, Enum):
 
     DEE = "dee"
     DEE2 = "dee2"
+    GAPCHASE = "gapchase"
 
 
 class TradeAction(str, Enum):
@@ -93,6 +94,9 @@ class StrategySettings(BaseModel):
 
 
 class SchedulerSettings(BaseModel):
+    oanda_financing_buffer_minutes: int | None = Field(default=None, ge=2, le=60)
+    oanda_early_closes_new_york: dict[date, time] = Field(default_factory=dict)
+
     start_time: str = "00:00"
     end_time: str = "23:59"
     allowed_days: List[str] = Field(default_factory=lambda: DAY_NAMES[:5])
@@ -218,8 +222,12 @@ class EngineStatus(BaseModel):
     running: bool
     last_heartbeat: Optional[datetime]
     scheduler_allowed: bool
+    scheduler_override_until_utc: datetime | None = None
     next_window_open_utc: datetime | None = None
+    financing_exit_utc: datetime | None = None
+    estimated_broker_open_utc: datetime | None = None
     market_open: bool = False
+    market_status: str = "Awaiting quotes"
     message: str = ""
 
 

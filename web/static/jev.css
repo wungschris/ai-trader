@@ -15,3 +15,6 @@
 #jev-insights .positive{color:#76e2bb}
 #jev-insights .negative{color:#ffa5a5}
 @media(max-width:720px){.jev-columns,.jev-comparison{grid-template-columns:1fr}.jev-columns article,.jev-comparison div{padding:.65rem}}
+.jev-actions{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:.5rem 0}
+.jev-actions label{display:inline-flex;align-items:center;gap:.35rem;color:#bdcddd}
+.jev-actions input[type=number]{width:4.5rem;background:#182840;color:#edf4ff;border:1px solid #58708b;border-radius:6px;padding:.3rem}

@@ -26,6 +26,11 @@ class Strategy(ABC):
     def get_param(self, name: str, default: Any) -> Any:
         return self.params.get(name, default)
 
+    @classmethod
+    def required_lookback(cls, params: Dict[str, Any]) -> int:
+        """Closed candles the strategy needs; the engine fetches at least this many."""
+        return int(params.get("lookback", 200) or 200)
+
     @abstractmethod
     def evaluate(self, rates: List[Dict[str, Any]], tick) -> StrategyResult:
         raise NotImplementedError

@@ -39,15 +39,19 @@ async def api_status(request: Request):
 
 
 @router.get("/tick")
-async def api_tick(request: Request):
+def api_tick(request: Request, quote_only: bool = False):
     engine = _engine(request)
-    tick = engine.get_tick_snapshot()
-    if not tick:
+    # The engine owns terminal attachment and symbol selection. A display read can
+    # continue while the strategy waits for Jev or runs its order checks.
+    tick = None
+    if engine.get_tick_snapshot() is not None:
+        tick = request.app.state.mt5_client.read_selected_tick(engine.settings.symbol)
+    if tick is None:
         return {"tick": None}
-    payload = tick.model_dump()
-    payload["timestamp"] = payload["timestamp"].isoformat()
+    payload = tick.model_dump(mode="json")
     payload.update(engine.get_indicator_snapshot())
-    payload.update(_spread_payload(request, tick))
+    if not quote_only:
+        payload.update(_spread_payload(request, tick))
     return {"tick": payload}
 
 
@@ -62,9 +66,12 @@ async def api_positions(request: Request):
 @router.get("/logs")
 async def api_logs(request: Request, since: int = 0):
     log_store = request.app.state.log_store
-    entries = log_store.list_since(since)
-    last_id = entries[-1]["id"] if entries else since
-    return {"entries": entries, "last_id": last_id}
+    entries = log_store.dump()
+    last_id = entries[-1]["id"] if entries else 0
+    reset = since > last_id
+    if not reset:
+        entries = [entry for entry in entries if entry["id"] > since]
+    return {"entries": entries, "last_id": last_id, "reset": reset}
 
 
 @router.get("/rates")

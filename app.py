@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import StrictBool
 
 from api.routes import router as api_router
 from api.stream import router as stream_router
@@ -20,7 +23,9 @@ from core.risk import RiskManager
 from core.scheduler import TradingScheduler
 from services.demo_execution import DemoExecution
 from services.engine import TradingEngine
+from services.local_model import LocalModel
 from services.paper_monitor import PaperMonitor
+from services.replay_runner import ReplayRunner
 from services.us30_outcomes import Outcomes
 
 
@@ -57,7 +62,13 @@ def create_app() -> FastAPI:
     )
     execution = DemoExecution(engine.monitor.version)
     execution.research = Outcomes(engine.monitor.version)
+    local_model = LocalModel(
+        min_samples=int(engine.settings.strategy.params.get("local_model_min_samples", 40))
+    )
+    execution.local_model = local_model
+    execution.research.local_model = local_model
     engine.execution = execution
+    replays = ReplayRunner(engine, local_model, logger)
 
     app = FastAPI(title="MT5 Web Trader", version="1.0.0")
     app.state.engine = engine
@@ -70,7 +81,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory="web/static"), name="static")
 
     @app.get("/", response_class=HTMLResponse)
-    async def index(request: Request):
+    def index(request: Request):
         engine = request.app.state.engine
         status = engine.get_status()
         account = engine.get_account_snapshot()
@@ -108,27 +119,70 @@ def create_app() -> FastAPI:
             version_history(before, version),
         )
 
-    @app.post("/api/demo-tests/{request_id}", status_code=202)
-    async def dashboard_test(request: Request, request_id: UUID):
-        origin = request.headers.get("origin")
+    def require_dashboard(request: Request, action: str) -> None:
         if (
             request.url.hostname not in {"localhost", "127.0.0.1", "::1"}
-            or origin != str(request.base_url).rstrip("/")
-            or request.headers.get("x-dashboard-action") != "demo-test"
+            or request.headers.get("origin") != str(request.base_url).rstrip("/")
+            or request.headers.get("x-dashboard-action") != action
         ):
-            raise HTTPException(403, "Open the local dashboard to run a demo test")
+            raise HTTPException(403, "Open the local dashboard to use this control")
+
+    @app.put("/api/scheduler/override")
+    async def scheduler_override(
+        request: Request, enabled: Annotated[StrictBool, Body(embed=True)]
+    ):
+        require_dashboard(request, "scheduler-override")
+        now = datetime.now(UTC)
+        try:
+            engine.scheduler.set_override(enabled, now)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        until = engine.scheduler.override_until(now)
+        if until:
+            logger.info("Dashboard trading window override until %s", until.isoformat())
+        else:
+            logger.info("Dashboard restored the trading schedule")
+        return engine.get_status()
+
+    @app.post("/api/demo-tests/{request_id}", status_code=202)
+    async def dashboard_test(request: Request, request_id: UUID):
+        require_dashboard(request, "demo-test")
         try:
             return {"id": execution.queue_test(str(request_id))}
         except RuntimeError as exc:
             raise HTTPException(409, str(exc)) from exc
 
     @app.get("/api/jev")
-    async def jev_report():
+    def jev_report():
         return {
             **execution.report(),
             "strategy_reason": engine.latest_strategy_reason,
             "research": execution.research.report(),
+            "replay": replays.status(),
         }
+
+    @app.post("/api/model/retrain")
+    async def retrain_model(request: Request):
+        require_dashboard(request, "model-retrain")
+        info = local_model.fit()
+        logger.info("Local model retrained on %s samples", info.get("samples"))
+        return info
+
+    @app.post("/api/replay", status_code=202)
+    async def start_replay(
+        request: Request,
+        days: Annotated[int, Body(embed=True)] = 20,
+        train: Annotated[StrictBool, Body(embed=True)] = True,
+    ):
+        require_dashboard(request, "replay")
+        try:
+            return replays.start(days=days, train=train)
+        except RuntimeError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/replay")
+    def replay_status():
+        return replays.status()
 
     @app.get("/api/history")
     async def history_data(before: int = 0, version: str | None = None):

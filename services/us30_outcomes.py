@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, time, timedelta
@@ -22,11 +23,25 @@ class Outcomes:
         self.version = version
         self.last_bar = None
         self.opening = None
+        self.local_model = None
         with closing(self.connect()) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS outcomes(version TEXT, kind TEXT, bar INTEGER,
                 side TEXT, entry REAL, sl REAL, tp REAL, start_ms INTEGER, end_ms INTEGER,
                 opening_cross INTEGER, score REAL, status TEXT DEFAULT 'pending',
                 mfe REAL, mae REAL, exit_points REAL, outcome TEXT, PRIMARY KEY(version,kind,bar))""")
+
+            if "exit_policy" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(outcomes)")
+            }:
+                db.execute("ALTER TABLE outcomes ADD COLUMN exit_policy TEXT")
+            if "checked_ms" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(outcomes)")
+            }:
+                db.execute("ALTER TABLE outcomes ADD COLUMN checked_ms INTEGER")
+            if "features" not in {
+                r["name"] for r in db.execute("PRAGMA table_info(outcomes)")
+            }:
+                db.execute("ALTER TABLE outcomes ADD COLUMN features TEXT")
 
     def connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
@@ -46,11 +61,12 @@ class Outcomes:
         end: datetime,
         cross: bool | None = None,
         score: float | None = None,
+        features: dict | None = None,
     ) -> None:
         with closing(self.connect()) as db, db:
             db.execute(
                 """INSERT OR IGNORE INTO outcomes(version,kind,bar,side,entry,sl,tp,
-                start_ms,end_ms,opening_cross,score) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                start_ms,end_ms,opening_cross,score,exit_policy,features) VALUES(?,?,?,?,?,?,?,?,?,?,?,'financing',?)""",
                 (
                     version,
                     kind,
@@ -63,6 +79,7 @@ class Outcomes:
                     round(end.timestamp() * 1000),
                     cross,
                     score,
+                    json.dumps(features) if features else None,
                 ),
             )
 
@@ -75,10 +92,12 @@ class Outcomes:
         end: datetime,
         score: float,
         version: str,
+        features: dict | None = None,
+        kind: str = "DEE2",
     ) -> None:
         self.track(
             version,
-            "DEE2",
+            kind,
             bar,
             side,
             req["price"],
@@ -87,6 +106,7 @@ class Outcomes:
             quote.timestamp,
             end,
             score=score,
+            features=features,
         )
 
     def opening_range(
@@ -123,9 +143,10 @@ class Outcomes:
         bars = engine.latest_rates
         if not allowed or not bars or self.last_bar == bars[-1]["time"]:
             return
-        s = candidate(
-            bars, engine.latest_ema_60d, tick, now, engine.settings.scheduler.end_time
-        )
+        end = engine.scheduler.window_end(now)
+        if end is None:
+            return
+        s = candidate(bars, engine.latest_ema_60d, tick, now, end.isoformat())
         if not s:
             return
         self.last_bar = bars[-1]["time"]
@@ -146,9 +167,6 @@ class Outcomes:
             or s["lots"] <= 0
         ):
             return
-        end = datetime.combine(
-            now.date(), time.fromisoformat(engine.settings.scheduler.end_time), UTC
-        )
         self.track(
             self.version,
             "Two candles",
@@ -163,9 +181,97 @@ class Outcomes:
         )
 
     def settle(self, offset: int, now: datetime) -> None:
+        # Read bounded chunks, retaining progress while the strategy exit is pending.
+        observed_ms = int(now.timestamp() * 1000) - 2000
+        with closing(self.connect()) as db, db:
+            rows = db.execute(
+                """SELECT * FROM outcomes WHERE exit_policy='financing' AND status='pending'
+                   AND coalesce(checked_ms,start_ms)+5000<=?
+                   ORDER BY coalesce(checked_ms,start_ms) LIMIT 5""",
+                (observed_ms,),
+            ).fetchall()
+            for row in rows:
+                cursor = row["checked_ms"] or row["start_ms"]
+                finish = min(observed_ms, cursor + 15 * 60_000)
+                raw = offset * 1000
+                ticks = mt5.copy_ticks_range(
+                    "US30",
+                    datetime.fromtimestamp((cursor + raw) // 1000, UTC),
+                    datetime.fromtimestamp((finish + raw) // 1000 + 1, UTC),
+                    mt5.COPY_TICKS_ALL,
+                )
+                if ticks is None:
+                    continue
+                last = cursor
+                mfe, mae = row["mfe"] or 0.0, row["mae"] or 0.0
+                buy = row["side"] == "BUY"
+                sign = 1 if buy else -1
+                status, outcome, points = "pending", None, None
+                for tick in ticks:
+                    stamp = int(tick["time_msc"]) - raw
+                    if (
+                        stamp <= cursor
+                        or stamp > finish
+                        or not 0 < tick["bid"] <= tick["ask"]
+                    ):
+                        continue
+                    if stamp - last > 30_000 or stamp < last:
+                        status = "tick coverage incomplete"
+                        break
+                    last = stamp
+                    price = float(tick["bid"] if buy else tick["ask"])
+                    move = sign * (price - row["entry"])
+                    mfe, mae = max(mfe, move), max(mae, -move)
+                    if sign * (price - row["sl"]) <= 0:
+                        outcome = "stop"
+                    elif sign * (price - row["tp"]) >= 0:
+                        outcome = "target"
+                    elif stamp >= row["end_ms"]:
+                        outcome = "financing safeguard"
+                    if outcome:
+                        status, points = "complete", move
+                        break
+                if status == "pending" and finish - last > 30_000:
+                    status = "tick coverage incomplete"
+                db.execute(
+                    """UPDATE outcomes SET status=?, checked_ms=?, mfe=?, mae=?,
+                        exit_points=?, outcome=? WHERE version=? AND kind=? AND bar=?""",
+                    (
+                        status,
+                        last,
+                        mfe,
+                        mae,
+                        points,
+                        outcome,
+                        row["version"],
+                        row["kind"],
+                        row["bar"],
+                    ),
+                )
+                if status == "complete":
+                    self._learn(row, outcome, points)
+        self._settle_legacy(offset, now)
+
+    def _learn(self, row, outcome: str | None, points: float | None) -> None:
+        """Feed a settled strategy measurement to the local model."""
+        if self.local_model is None or not row["features"] or outcome is None:
+            return
+        try:
+            features = json.loads(row["features"])
+        except (TypeError, ValueError):
+            return
+        label = outcome == "target" or (outcome != "stop" and points is not None and points > 0)
+        self.local_model.add_sample(
+            f"forward:{row['version']}:{row['kind']}:{row['bar']}",
+            features,
+            int(label),
+            "forward",
+        )
+
+    def _settle_legacy(self, offset: int, now: datetime) -> None:
         with closing(self.connect()) as db, db:
             for row in db.execute(
-                "SELECT * FROM outcomes WHERE status='pending' AND start_ms+905000<? LIMIT 5",
+                "SELECT * FROM outcomes WHERE exit_policy IS NULL AND status='pending' AND start_ms+905000<? LIMIT 5",
                 (int(now.timestamp() * 1000),),
             ).fetchall():
                 start = row["start_ms"]
@@ -239,7 +345,7 @@ class Outcomes:
                 )
             ]
         complete = [r for r in rows if r["status"] == "complete"]
-        plans = [r for r in complete if r["kind"] == "DEE2"]
+        plans = [r for r in complete if r["kind"] != "Two candles"]
         kept = [r for r in plans if r["score"] >= 0.5]
 
         def stats(rows):

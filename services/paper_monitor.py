@@ -27,12 +27,14 @@ class PaperMonitor:
         root = Path(__file__).resolve().parents[1]
         for source in (
             "core/strategies/dee2.py",
+            "core/strategies/gapchase.py",
+            "services/local_model.py",
             "services/engine.py",
             "services/paper_monitor.py",
         ):
             fingerprint.update((root / source).read_bytes())
         if settings.strategy.params.get("execution") == "oanda_demo_jev":
-            for source in ("services/demo_execution.py", "services/jev_trial.py", "services/us30_outcomes.py", "core/live_broker.py", "core/mt5_client.py"):
+            for source in ("core/scheduler.py", "services/demo_execution.py", "services/jev_trial.py", "services/us30_outcomes.py", "core/live_broker.py", "core/mt5_client.py"):
                 fingerprint.update((root / source).read_bytes())
         self.version = "US30-breakout-" + fingerprint.hexdigest()[:12]
         with closing(self.connect()) as db, db:
@@ -169,7 +171,6 @@ class PaperMonitor:
             fill = quote + sign * 0.5
             sl = round(float(plan.get("sl") or 0), 1)
             tp = round(float(plan.get("tp") or 0), 1)
-            distance = sign * (quote - sl)
             spread = tick.ask - tick.bid
             start_balance = balance - today
             params = self.settings.strategy.params
@@ -181,10 +182,7 @@ class PaperMonitor:
                 or today >= start_balance * self.settings.risk.daily_profit_limit_pct
             ):
                 why = "Daily limit"
-            elif (
-                spread > params["max_spread"] * 0.1 + 1e-8
-                or spread > distance * params["max_spread_stop_ratio"] + 1e-8
-            ):
+            elif spread > params["max_spread"] * 0.1 + 1e-8:
                 why = "Spread limit"
             elif (
                 min(sign * (opposite - sl), sign * (tp - opposite)) < 0.5 - 1e-8

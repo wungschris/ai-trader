@@ -1,7 +1,7 @@
 (function () {
     const engineStatus = document.getElementById("engine-status");
     const schedulerStatus = document.getElementById("scheduler-status");
-    let nextWindowOpen = Date.parse(schedulerStatus.dataset.nextOpen);
+    let nextWindowOpen = NaN;
     const bidEl = document.getElementById("tick-bid");
     const askEl = document.getElementById("tick-ask");
     const spreadEl = document.getElementById("tick-spread");
@@ -90,6 +90,20 @@
 
     function getChartPatternMarkers(checklist) {
         const pattern = checklist?.pattern || {};
+        if (checklist?.strategy === "gapchase") {
+            const armed = pattern.phase === "armed";
+            return {
+                gap: toIndexSet(pattern.gap_indices),
+                reference: toIndexSet(pattern.confirm_indices),
+                levels: armed ? {
+                    trigger: pattern.trigger_level,
+                    stop: pattern.stop_level,
+                    target: pattern.target_level,
+                    invalidation: pattern.invalidation_level
+                } : {},
+                side: armed ? pattern.side : null
+            };
+        }
         const confirmation = pattern.confirmation_analysis || {};
         const gapProgress = pattern.gap_progress || {};
         const gapIndices = confirmation.gap_indices?.length ? confirmation.gap_indices : gapProgress.indices;
@@ -98,7 +112,9 @@
             : gapProgress.reference_indices;
         return {
             gap: toIndexSet(gapIndices),
-            reference: toIndexSet(referenceIndices)
+            reference: toIndexSet(referenceIndices),
+            levels: {},
+            side: null
         };
     }
 
@@ -122,25 +138,36 @@
         const hours = Math.floor(seconds / 3600) % 24;
         const minutes = Math.floor(seconds / 60) % 60;
         schedulerStatus.textContent = seconds
-            ? `Opens in ${days ? `${days}d ` : ""}${hours}h ${minutes}m ${seconds % 60}s`
-            : "Opening?";
+            ? `Broker reopening estimate in ${days ? `${days}d ` : ""}${hours}h ${minutes}m ${seconds % 60}s`
+            : "Waiting for broker quotes";
         schedulerStatus.title = new Date(nextWindowOpen).toLocaleString();
     }
 
+    function renderSchedule(status) {
+        nextWindowOpen = Date.parse(status.estimated_broker_open_utc);
+        schedulerStatus.textContent = !status.scheduler_allowed ? "Paused before financing"
+            : status.market_open ? "Watching for a setup" : "Waiting for broker quotes";
+        schedulerStatus.title = "";
+        const exit = document.getElementById("financing-exit");
+        if (status.financing_exit_utc) {
+            exit.dateTime = status.financing_exit_utc;
+            exit.textContent = new Date(exit.dateTime).toLocaleString();
+            exit.title = "Your local time. Applies to a strategy position still open before financing.";
+        }
+        updateWindowCountdown();
+    }
+
     async function refreshStatus() {
-        const response = await fetch("/api/status");
+        const response = await dashboardFetch("/api/status");
         if (!response.ok) return;
         const data = await response.json();
         const running = data.status.running;
         engineStatus.textContent = running ? "running" : "stopped";
-        nextWindowOpen = Date.parse(data.status.next_window_open_utc);
-        schedulerStatus.textContent = data.status.scheduler_allowed ? "Open" : "Closed";
-        schedulerStatus.title = "";
-        updateWindowCountdown();
+        renderSchedule(data.status);
         const marketEl = document.getElementById("market-status");
         if (marketEl) {
-            marketEl.textContent = data.status.market_open ? "Open" : "Closed";
-            marketEl.classList.toggle("success", data.status.market_open);
+            marketEl.textContent = data.status.market_status || "Checking quotes";
+            marketEl.classList.toggle("success", data.status.market_status === "Open");
         }
         const acc = data.account || {};
         if (acc.currency) {
@@ -161,86 +188,51 @@
         }
     }
 
-    const streams = [];
-
-    function connectStream(endpoint, handler, fallback) {
-        let retryCount = 0;
-        let es;
-        const open = () => {
-            es = new EventSource(endpoint);
-            es.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(event.data);
-                    handler(data);
-                } catch (err) {
-                    console.error("Failed to parse SSE payload", err);
-                }
-            };
-            es.onerror = () => {
-                es.close();
-                retryCount += 1;
-                if (fallback && retryCount >= 2) {
-                    fallback();
-                    return;
-                }
-                setTimeout(open, 5000);
-            };
-            streams.push(es);
-        };
-        open();
-        return es;
+    function dashboardFetch(url) {
+        return fetch(url, {cache: "no-store", signal: AbortSignal.timeout(4000)});
     }
 
-    function updateSpreadCondition(spreadIndexPoints) {
-        if (!condSpreadOkEl) return;
-        if (maxSpreadLimit <= 0) {
-            condSpreadOkEl.checked = true;
-            return;
+    function poll(update, delay, onError) {
+        async function refresh() {
+            try {
+                await update();
+            } catch {
+                onError?.();
+            } finally {
+                setTimeout(refresh, delay);
+            }
         }
-        condSpreadOkEl.checked = spreadIndexPoints <= maxSpreadLimit;
+        refresh();
+    }
+
+    const quoteTime = document.getElementById("tick-time");
+    let tickSize;
+    let brokerPoint;
+
+    function renderTick(tick) {
+        const valid = tick && tick.bid > 0 && tick.ask >= tick.bid;
+        const age = valid ? Date.now() - Date.parse(tick.timestamp) : Infinity;
+        bidEl.textContent = valid ? Number(tick.bid).toFixed(2) : "--";
+        askEl.textContent = valid ? Number(tick.ask).toFixed(2) : "--";
+        spreadEl.textContent = valid && brokerPoint > 0 ? (tick.spread / brokerPoint).toFixed(2) : "--";
+        spreadIndexEl.textContent = valid ? Number(tick.spread).toFixed(2) : "--";
+        const limit = maxSpreadLimit * tickSize;
+        maxSpreadEl.textContent = limit > 0 ? limit.toFixed(2) : "--";
+        condSpreadOkEl.checked = Boolean(valid && age <= 5000 && limit > 0 && tick.spread <= limit + 1e-9);
+        if (emaEl) emaEl.textContent = tick?.ema_60d != null ? Number(tick.ema_60d).toFixed(5) : "--";
+        quoteTime.textContent = valid ? new Date(tick.timestamp).toLocaleTimeString() : "Waiting for a quote";
+        if (valid && age > 5000) quoteTime.textContent += " (stale)";
     }
 
     async function pollTickOnce() {
-        const response = await fetch("/api/tick");
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!data.tick) return;
-        const tick = data.tick;
-        bidEl.textContent = Number(tick.bid).toFixed(5);
-        askEl.textContent = Number(tick.ask).toFixed(5);
-        const spreadPoints = tick.spread_points != null ? Number(tick.spread_points) : Number(tick.spread);
-        spreadEl.textContent = Number(spreadPoints).toFixed(2);
-        const spreadIndexPoints = tick.spread_index_points != null ? Number(tick.spread_index_points) : Number(tick.spread);
-        updateSpreadCondition(spreadIndexPoints);
-        if (spreadIndexEl) {
-            spreadIndexEl.textContent = tick.spread_index_points != null ? Number(tick.spread_index_points).toFixed(2) : "--";
-        }
-        if (emaEl) {
-            emaEl.textContent = tick.ema_60d != null ? Number(tick.ema_60d).toFixed(5) : "--";
-        }
+        const hasUnits = tickSize > 0 && brokerPoint > 0;
+        const response = await dashboardFetch(hasUnits ? "/api/tick?quote_only=true" : "/api/tick");
+        if (!response.ok) throw new Error("Quote unavailable");
+        const {tick} = await response.json();
+        tickSize = tick?.index_point_size ?? tickSize;
+        brokerPoint = tick?.point_size ?? brokerPoint;
+        renderTick(tick);
     }
-
-    let tickPolling = null;
-    function startTickPolling() {
-        if (tickPolling) return;
-        pollTickOnce();
-        tickPolling = setInterval(pollTickOnce, 5000);
-    }
-
-    connectStream("/stream/ticks", (tick) => {
-        bidEl.textContent = Number(tick.bid).toFixed(5);
-        askEl.textContent = Number(tick.ask).toFixed(5);
-        const spreadPoints = tick.spread_points != null ? Number(tick.spread_points) : Number(tick.spread);
-        spreadEl.textContent = Number(spreadPoints).toFixed(2);
-        const spreadIndexPoints = tick.spread_index_points != null ? Number(tick.spread_index_points) : Number(tick.spread);
-        updateSpreadCondition(spreadIndexPoints);
-        if (spreadIndexEl) {
-            spreadIndexEl.textContent = tick.spread_index_points != null ? Number(tick.spread_index_points).toFixed(2) : "--";
-        }
-        if (emaEl) {
-            emaEl.textContent = tick.ema_60d != null ? Number(tick.ema_60d).toFixed(5) : "--";
-        }
-    }, startTickPolling);
 
     function renderPositions(container, rows) {
         if (!container) return;
@@ -273,38 +265,21 @@
     }
 
     async function pollPositionsOnce() {
-        const response = await fetch("/api/positions");
+        const response = await dashboardFetch("/api/positions");
         if (!response.ok) return;
         const payload = await response.json();
         renderPositions(liveTable, payload.live || []);
     }
 
-    let positionsPolling = null;
-    function startPositionsPolling() {
-        if (positionsPolling) return;
-        pollPositionsOnce();
-        positionsPolling = setInterval(pollPositionsOnce, 5000);
-    }
-
-    connectStream("/stream/positions", (payload) => {
-        renderPositions(liveTable, payload.live || []);
-    }, startPositionsPolling);
-
     async function pollLogsOnce() {
-        const response = await fetch(`/api/logs?since=${logLastId}`);
+        const response = await dashboardFetch(`/api/logs?since=${logLastId}`);
         if (!response.ok) return;
         const data = await response.json();
+        if (data.last_id < logLastId || data.reset) logsBox.replaceChildren();
         const entries = data.entries || [];
-        if (!entries.length) return;
         logLastId = data.last_id ?? logLastId;
+        if (!entries.length) return;
         renderLogs(entries);
-    }
-
-    let logsPolling = null;
-    function startLogsPolling() {
-        if (logsPolling) return;
-        pollLogsOnce();
-        logsPolling = setInterval(pollLogsOnce, 5000);
     }
 
     function renderLogs(entries) {
@@ -314,15 +289,9 @@
             line.textContent = `[${entry.timestamp}] ${entry.level} - ${entry.message}`;
             logsBox.appendChild(line);
         });
+        while (logsBox.childElementCount > 500) logsBox.firstElementChild.remove();
         logsBox.scrollTop = logsBox.scrollHeight;
     }
-
-    connectStream("/stream/logs", (entries) => {
-        if (entries.length) {
-            logLastId = entries[entries.length - 1].id ?? logLastId;
-        }
-        renderLogs(entries);
-    }, startLogsPolling);
 
     function resizeCanvas(canvas) {
         if (!canvas) return;
@@ -371,6 +340,13 @@
                 if (value < min) min = value;
                 if (value > max) max = value;
             });
+        });
+        const levelSet = getChartPatternMarkers(checklist).levels || {};
+        Object.values(levelSet).forEach((value) => {
+            const num = Number(value);
+            if (!Number.isFinite(num)) return;
+            if (num < min) min = num;
+            if (num > max) max = num;
         });
         const range = max - min || 1;
         const padding = { top: 8, right: 10, bottom: 22, left: 52 };
@@ -454,7 +430,7 @@
                 drawMarkerTag("G", xCenter, yHigh - 18, "#22d3ee");
             }
             if (hasReferenceMarker) {
-                drawMarkerTag("R", xCenter, yLow + 4, "#f59e0b");
+                drawMarkerTag(checklist?.strategy === "gapchase" ? "C" : "R", xCenter, yLow + 4, "#f59e0b");
             }
         });
 
@@ -480,6 +456,28 @@
 
         drawLine(visibleSma, "#fbbf24");
         drawLine(visibleEma, "#38bdf8");
+
+        function drawLevel(value, color, label) {
+            const num = Number(value);
+            if (!Number.isFinite(num)) return;
+            const y = padding.top + ((max - num) / range) * plotHeight;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(width - padding.right, y);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = color;
+            ctx.font = "10px Space Grotesk, Segoe UI, system-ui, sans-serif";
+            ctx.fillText(`${label} ${num.toFixed(1)}`, width - padding.right - 90, y - 3);
+        }
+        const levels = markerSets.levels || {};
+        drawLevel(levels.stop, "#f87171", "SL");
+        drawLevel(levels.target, "#4ade80", "TP");
+        drawLevel(levels.trigger, "#22d3ee", "TRIG");
 
         ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
         ctx.lineWidth = 1;
@@ -554,7 +552,7 @@
         return String(message || "").replace(/\bEMA60\b/g, "EMA");
     }
 
-    function renderChecklist(checklist) {
+    function renderLegacyChecklist(checklist) {
             if (!checklistEl) return;
             function renderStepTrackerOnly(note) {
                 checklistEl.innerHTML =
@@ -687,7 +685,7 @@
         sections.push(section("Overview", [
             row("Engine state", checklist.state || "--"),
             row("Direction lock", checklist.locked_direction || "NONE"),
-            row("Scheduler open", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true)
+            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true)
         ]));
 
         if (Object.keys(pattern).length) {
@@ -803,8 +801,99 @@
         checklistEl.innerHTML = sections.join("");
     }
 
+    function renderChecklist(checklist) {
+        if (!checklistEl) return;
+        if (!checklist || checklist.strategy !== "gapchase") {
+            renderLegacyChecklist(checklist);
+            return;
+        }
+        const pattern = checklist.pattern || {};
+        const trade = checklist.trade || {};
+        const risk = checklist.risk || {};
+        const phase = pattern.phase || "none";
+        const reason = pattern.reason || "";
+
+        function row(label, value, pass) {
+            const status = pass == null ? "" : (pass ? "PASS" : "FAIL");
+            const statusClass = pass == null ? "" : (pass ? "checklist-pass" : "checklist-fail");
+            return `<div class="checklist-row"><span>${label}</span>` +
+                `<span class="value ${statusClass}">${value}${status ? ` (${status})` : ""}</span></div>`;
+        }
+        function section(title, rows) {
+            return `<div class="checklist-section"><h5>${title}</h5>${rows.filter(Boolean).join("")}</div>`;
+        }
+        function chip(step, label, state) {
+            const normalized = (state || "WAIT").toUpperCase();
+            const cls = normalized === "PASS" ? "pass" : (normalized === "FAIL" ? "fail" : "wait");
+            return `<div class="step-chip ${cls}"><div class="step-chip-title">${step}</div>` +
+                `<div class="step-chip-label">${label}</div><div class="step-chip-state">${normalized}</div></div>`;
+        }
+        const gapFail = reason === "gap_too_small" || reason === "gap_too_few";
+        const gapState = pattern.gap_pass ? "PASS" : (gapFail && (pattern.gap_indices || []).length ? "FAIL" : "WAIT");
+        const confirmFail = reason === "confirm_crossed_ema" || reason === "confirm_too_deep" || reason === "confirm_too_shallow";
+        const confirmState = pattern.confirm_pass ? "PASS" : (confirmFail ? "FAIL" : "WAIT");
+        const holdTarget = Number(pattern.post_confirmation_hold_seconds);
+        const holdElapsed = Number(pattern.hold_elapsed_seconds);
+        const triggerState = phase !== "armed" ? "WAIT"
+            : (pattern.trigger_hit && Number.isFinite(holdElapsed) && holdElapsed >= holdTarget ? "PASS" : "WAIT");
+        const planState = trade.entry != null ? "PASS" : "WAIT";
+        const sideLabel = pattern.side === "BUY" ? "Long (buy)" : (pattern.side === "SELL" ? "Short (sell)" : "--");
+        const direction = pattern.gap_dir > 0 ? "UP" : (pattern.gap_dir < 0 ? "DOWN" : "--");
+        const sections = [];
+        sections.push(`<div class="checklist-section"><h5>STEP TRACKER</h5><div class="step-summary-grid step-summary-grid--four">` +
+            chip("1", "GAP", gapState) + chip("2", "CONFIRM", confirmState) +
+            chip("3", "TRIGGER", triggerState) + chip("4", "PLAN", planState) + `</div></div>`);
+        sections.push(section("Overview", [
+            row("Engine state", checklist.state || "--"),
+            row("Entry mode", checklist.entry_mode === "continuation" ? "Continuation (follow the gap)" : "Reversal (back toward the gap)"),
+            row("Pattern phase", phase.toUpperCase()),
+            row("Status", pattern.reason_label || reason || "--"),
+            row("Entry checks enabled", checklist.scheduler_open ? "Yes" : "No", checklist.scheduler_open === true),
+            row("M1 ATR", formatNumber(pattern.atr))
+        ]));
+        sections.push(section("1: GAP AWAY FROM THE EMA", [
+            row("Direction", direction),
+            row("Gap candles", `${(pattern.gap_indices || []).length} (min ${pattern.gap_min_candles ?? "--"}, max ${pattern.gap_max_candles ?? "--"})`, pattern.gap_candles_pass === true ? true : ((pattern.gap_indices || []).length ? false : null)),
+            row("Gap span", formatNumber(pattern.gap_span)),
+            row("Required span", `${formatNumber(pattern.gap_required)} (max of ${formatNumber(pattern.gap_min_points)} pts, ${formatNumber(pattern.gap_atr_multiple, 1)} x ATR)`),
+            row("Span pass", pattern.gap_pass ? "Yes" : "No", pattern.gap_pass === true ? true : ((pattern.gap_indices || []).length ? false : null)),
+            row("Gap origin / end", `${formatNumber(pattern.gap_origin)} -> ${formatNumber(pattern.gap_end)}`),
+            row("Distance from EMA", `${formatNumber(pattern.ema_distance)} (${formatNumber(pattern.atr > 0 ? pattern.ema_distance / pattern.atr : null, 1)} ATR)`)
+        ]));
+        sections.push(section("2: COUNTER-MOVE THAT DID NOT CLOSE THE GAP", [
+            row("Counter candles", `${(pattern.confirm_indices || []).length} (max ${pattern.confirm_max_candles ?? "--"})`),
+            row("Retrace of the gap", `${formatNumber(pattern.confirm_retrace * 100, 1)}% (allowed ${formatNumber(pattern.confirm_min_retrace * 100, 0)}% - ${formatNumber(pattern.confirm_max_retrace * 100, 0)}%)`, pattern.confirm_pass === true ? true : (confirmFail ? false : null)),
+            row("Counter extreme", formatNumber(pattern.confirm_extreme)),
+            row("Pattern extreme", formatNumber(pattern.pattern_extreme)),
+            row("Stayed on the gap side of the EMA", reason === "confirm_crossed_ema" ? "No" : ((pattern.confirm_indices || []).length ? "Yes" : "--"), reason === "confirm_crossed_ema" ? false : ((pattern.confirm_indices || []).length ? true : null))
+        ]));
+        sections.push(section("3: START OF THE MOVE BACK (TRIGGER)", [
+            row("Trade side", sideLabel),
+            row("Trigger rule", pattern.trigger_rule || (pattern.trigger_level != null ? `beyond ${formatNumber(pattern.trigger_level)}` : "--")),
+            row("Live price", formatNumber(pattern.trigger_live_price)),
+            row("Trigger hit", pattern.trigger_hit === true ? "Yes" : (pattern.trigger_hit === false ? "No" : "--"), pattern.trigger_hit === true ? true : (pattern.trigger_hit === false ? false : null)),
+            row("Hold", Number.isFinite(holdElapsed) ? `${formatNumber(holdElapsed, 1)}s / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s` : `-- / ${Number.isFinite(holdTarget) ? holdTarget.toFixed(0) : "--"}s`),
+            row("Invalidation level", formatNumber(pattern.invalidation_level)),
+            row("Planned stop", formatNumber(pattern.stop_level)),
+            row("Gap-fill target", formatNumber(pattern.target_level))
+        ]));
+        sections.push(section("4: RISK CAPS AND PLAN", [
+            row("Max loss per position", `${formatNumber((risk.max_loss_pct || 0) * 100, 2)}% of balance${risk.risk_budget != null ? ` (${formatNumber(risk.risk_budget)})` : ""}`),
+            row("Max reward", `${formatNumber(risk.max_reward_multiple, 1)} x stop distance (min ${formatNumber(risk.min_reward_multiple, 1)} x)`),
+            row("Entry / SL / TP", trade.entry != null ? `${formatNumber(trade.entry)} / ${formatNumber(trade.sl)} / ${formatNumber(trade.tp)}` : "--"),
+            row("Lots", trade.lots != null ? formatLots(trade.lots) : "--"),
+            row("Reward multiple", trade.reward_multiple != null ? `${formatNumber(trade.reward_multiple)} R` : "--", trade.reward_multiple != null ? trade.reward_multiple <= (risk.max_reward_multiple || 2) + 1e-9 : null),
+            row("Planned loss / gain", trade.entry != null ? `${formatNumber(trade.planned_loss)} / ${formatNumber(trade.planned_gain)}` : "--", trade.planned_loss != null && trade.risk_budget != null ? trade.planned_loss <= trade.risk_budget + 1e-9 : null)
+        ]));
+        const logs = checklist.log || [];
+        if (logs.length) {
+            sections.push(section("Checklist Log", logs.map((line) => `<div class="checklist-row"><span class="checklist-note">${line}</span></div>`)));
+        }
+        checklistEl.innerHTML = sections.join("");
+    }
+
     async function refreshRates() {
-        const response = await fetch("/api/rates");
+        const response = await dashboardFetch("/api/rates");
         if (!response.ok) {
             renderChecklist(null);
             return;
@@ -887,6 +976,12 @@
         if (planSlEl) planSlEl.textContent = plan ? formatPrice(plan.sl) : "--";
         if (planTpEl) planTpEl.textContent = plan ? formatPrice(plan.tp) : "--";
         if (planLotsEl) planLotsEl.textContent = plan ? formatLots(plan.lots) : "--";
+        const planRrEl = document.getElementById("plan-rr");
+        if (planRrEl) {
+            planRrEl.textContent = plan && plan.reward_multiple != null
+                ? `${formatNumber(plan.reward_multiple)} R (cap ${formatNumber(plan.max_reward_multiple ?? 2, 1)} R)`
+                : "--";
+        }
         if (planReasonEl) {
             const reason = data.strategy_reason || (plan ? plan.reason : "");
             planReasonEl.textContent = emaMessage(reason) || "--";
@@ -898,12 +993,13 @@
     }
 
     renderChecklist(null);
-    refreshStatus();
-    setInterval(refreshStatus, 10_000);
+    poll(pollTickOnce, 400, () => { quoteTime.textContent = "Quote feed reconnecting"; });
+    poll(pollPositionsOnce, 2000);
+    poll(pollLogsOnce, 2000);
+    poll(refreshStatus, 5000);
     updateWindowCountdown();
     setInterval(updateWindowCountdown, 1_000);
-    refreshRates();
-    setInterval(refreshRates, 10_000);
+    poll(refreshRates, 5000);
 
     if (maxSpreadEl) {
         maxSpreadEl.textContent = maxSpreadLimit > 0 ? maxSpreadLimit.toFixed(2) : "disabled";
