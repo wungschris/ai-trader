@@ -78,14 +78,25 @@ def log_loss(p: np.ndarray, y: np.ndarray) -> float:
 
 
 class LocalModel:
+    """Samples and weights live in SQLite; a plain-text archive mirrors them for git.
+
+    ``archive_dir`` holds ``samples.jsonl`` (one sample per line, append-only) and
+    ``model.json`` (the latest fit with its metrics). A fresh checkout restores the
+    samples from the archive when the SQLite store is empty.
+    """
+
     def __init__(
         self,
         path: Path = Path("data/local_model.sqlite3"),
         min_samples: int = 40,
         l2: float = 1.0,
+        archive_dir: Path | None | str = "auto",
     ):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if archive_dir == "auto":
+            archive_dir = self.path.parent / "local_model"
+        self.archive_dir = Path(archive_dir) if archive_dir else None
         self.min_samples = int(min_samples)
         self.l2 = float(l2)
         self._lock = threading.Lock()
@@ -102,6 +113,107 @@ class LocalModel:
             row = db.execute("SELECT payload FROM model WHERE id=1").fetchone()
         if row:
             self._payload = json.loads(row[0])
+        self._restore_archive()
+
+    # region archive
+    @property
+    def samples_archive(self) -> Path | None:
+        return self.archive_dir / "samples.jsonl" if self.archive_dir else None
+
+    @property
+    def model_archive(self) -> Path | None:
+        return self.archive_dir / "model.json" if self.archive_dir else None
+
+    def _restore_archive(self) -> None:
+        """Load archived samples into an empty store (fresh clone or lost database)."""
+        archive = self.samples_archive
+        if archive is None or not archive.exists() or self.sample_count():
+            return
+        restored = 0
+        with closing(self.connect()) as db, db:
+            for line in archive.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                    restored += db.execute(
+                        "INSERT OR IGNORE INTO samples(key,utc,source,features,label) "
+                        "VALUES(?,?,?,?,?)",
+                        (
+                            row["key"],
+                            row["utc"],
+                            row.get("source", "archive"),
+                            json.dumps(row["features"]),
+                            int(bool(row["label"])),
+                        ),
+                    ).rowcount
+                except (KeyError, TypeError, ValueError):
+                    continue
+        if restored:
+            with self._lock:
+                self._dirty = True
+
+    def _archive_sample(
+        self, key: str, stamp: str, source: str, features: dict, label: int
+    ) -> None:
+        archive = self.samples_archive
+        if archive is None:
+            return
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        record = {
+            "key": key,
+            "utc": stamp,
+            "source": source,
+            "label": label,
+            "features": features,
+        }
+        with archive.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+
+    def _archive_model(self, payload: dict[str, Any]) -> None:
+        archive = self.model_archive
+        if archive is None:
+            return
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        archive.write_text(
+            json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+
+    def export_archive(self) -> dict[str, Any]:
+        """Rewrite the archive from the store so it matches exactly."""
+        if self.archive_dir is None or self.samples_archive is None:
+            return {"samples": 0, "archived": False}
+        self.archive_dir.mkdir(parents=True, exist_ok=True)
+        with closing(self.connect()) as db:
+            rows = db.execute(
+                "SELECT key, utc, source, features, label FROM samples ORDER BY utc, key"
+            ).fetchall()
+        lines = [
+            json.dumps(
+                {
+                    "key": r["key"],
+                    "utc": r["utc"],
+                    "source": r["source"],
+                    "label": int(r["label"]),
+                    "features": json.loads(r["features"]),
+                },
+                sort_keys=True,
+            )
+            for r in rows
+        ]
+        self.samples_archive.write_text(
+            "\n".join(lines) + ("\n" if lines else ""), encoding="utf-8"
+        )
+        with self._lock:
+            payload = self._payload
+        self._archive_model(
+            payload
+            or {"trained": False, "samples": len(rows), "min_samples": self.min_samples}
+        )
+        return {"samples": len(rows), "archived": True, "dir": str(self.archive_dir)}
+
+    # endregion
 
     def connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=5)
@@ -118,18 +230,14 @@ class LocalModel:
         utc: datetime | None = None,
     ) -> bool:
         stamp = (utc or datetime.now(UTC)).isoformat()
+        clean = {k: features.get(k) for k in FEATURES}
         with closing(self.connect()) as db, db:
             inserted = db.execute(
                 "INSERT OR IGNORE INTO samples(key,utc,source,features,label) VALUES(?,?,?,?,?)",
-                (
-                    key,
-                    stamp,
-                    source,
-                    json.dumps({k: features.get(k) for k in FEATURES}),
-                    int(bool(label)),
-                ),
+                (key, stamp, source, json.dumps(clean), int(bool(label))),
             ).rowcount
         if inserted:
+            self._archive_sample(key, stamp, source, clean, int(bool(label)))
             with self._lock:
                 self._dirty = True
         return bool(inserted)
@@ -193,6 +301,7 @@ class LocalModel:
                 self._dirty = False
             with closing(self.connect()) as db, db:
                 db.execute("DELETE FROM model WHERE id=1")
+            self._archive_model(info)
             return info
         payload = self._train(x, y, self.l2)
         train_p = self._apply(payload, x)
@@ -241,6 +350,7 @@ class LocalModel:
         with self._lock:
             self._payload = payload
             self._dirty = False
+        self._archive_model(payload)
         return self.info()
 
     # endregion

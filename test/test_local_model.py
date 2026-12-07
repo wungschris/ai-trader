@@ -19,7 +19,10 @@ def sample(gap: float, hour: float) -> dict:
 class LocalModelTests(TestCase):
     def setUp(self):
         self.model = LocalModel(
-            Path(tempfile.mkdtemp()) / "model.sqlite3", min_samples=20, l2=0.5
+            Path(tempfile.mkdtemp()) / "model.sqlite3",
+            min_samples=20,
+            l2=0.5,
+            archive_dir=None,
         )
 
     def test_untrained_until_minimum_samples(self):
@@ -57,3 +60,26 @@ class BlendTests(TestCase):
         score, _ = blend_scores(0.6, 0.9, {"jev_weight": 1.0, "local_weight": 3.0})
         self.assertAlmostEqual(score, 0.825)
         self.assertEqual(blend_scores(None, None, {})[0], None)
+
+
+class ArchiveTests(TestCase):
+    def test_samples_are_archived_and_restored(self):
+        root = Path(tempfile.mkdtemp())
+        model = LocalModel(
+            root / "a.sqlite3", min_samples=20, archive_dir=root / "archive"
+        )
+        for i in range(5):
+            model.add_sample(f"k{i}", sample(2.0 + i, 0.1), i % 2, "test")
+        model.fit()
+        lines = (root / "archive" / "samples.jsonl").read_text().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertIn("trained", (root / "archive" / "model.json").read_text())
+        restored = LocalModel(
+            root / "b.sqlite3", min_samples=20, archive_dir=root / "archive"
+        )
+        self.assertEqual(restored.sample_count(), 5)
+        self.assertFalse(restored.add_sample("k0", sample(2.0, 0.1), 0, "test"))
+        self.assertEqual(restored.export_archive()["samples"], 5)
+        self.assertEqual(
+            len((root / "archive" / "samples.jsonl").read_text().splitlines()), 5
+        )
