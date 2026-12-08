@@ -190,6 +190,25 @@ class ExecutionTests(unittest.TestCase):
             1000 * params["max_account_risk_pct"],
         )
 
+    def test_model_scored_plan_skips_jev(self):
+        self.plan.update(
+            {"skip_jev": True, "model_score": 0.6, "entry_mode": "adaptive", "entry_limit": 110}
+        )
+        row = self.run_signal()
+        self.score.assert_not_called()
+        self.assertEqual(row["state"], "filled")
+        self.assertEqual(row["score_source"], "local")
+
+    def test_gap_fade_falls_back_to_history_when_jev_fails(self):
+        self.score.side_effect = RuntimeError("timeout")
+        self.plan.update({"entry_mode": "gap_fade", "entry_limit": 110})
+        with patch(
+            "services.demo_execution.evidence_headline", return_value={"win_rate": 0.7}
+        ):
+            row = self.run_signal()
+        self.assertEqual(row["state"], "filled")
+        self.assertEqual(row["score_source"], "history")
+
     def test_daily_loss_blocks(self):
         self.deals.return_value = (
             SimpleNamespace(
@@ -342,7 +361,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertAlmostEqual(row["score"], 0.65)
         self.assertEqual((row["jev_score"], row["local_score"], row["score_source"]), (0.5, 0.8, "jev+local"))
         measured = self.execution.research.report()["latest"][0]
-        self.assertEqual(measured["kind"], "GAPFADE")
+        self.assertEqual(measured["kind"], "ADAPTIVE")
         self.assertEqual(measured["features"], '{"gap_span_atr": 3.0}')
 
     def test_jev_failure_falls_back_to_local_model_unless_required(self):

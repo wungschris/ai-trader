@@ -15,6 +15,7 @@ def strategy_class(name: StrategyName):
     from .strategies.dee import DeeStrategy
     from .strategies.dee2 import Dee2Strategy
     from .strategies.gapchase import GapChaseStrategy
+    from .strategies.adaptive import AdaptiveStrategy
     from .strategies.gapfade import GapFadeStrategy
 
     mapping = {
@@ -22,5 +23,6 @@ def strategy_class(name: StrategyName):
         StrategyName.DEE2: Dee2Strategy,
         StrategyName.GAPCHASE: GapChaseStrategy,
         StrategyName.GAPFADE: GapFadeStrategy,
+        StrategyName.ADAPTIVE: AdaptiveStrategy,
     }
     return mapping.get(name, DeeStrategy)

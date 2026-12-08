@@ -454,7 +454,7 @@
         </div>
     </header>
 
-    {% set gapfade = (settings.strategy.name.value if settings.strategy.name.value is defined else settings.strategy.name) == 'gapfade' %}
+    {% set gapfade = (settings.strategy.name.value if settings.strategy.name.value is defined else settings.strategy.name) in ('gapfade', 'adaptive') %}
     {% include "jev_panel.html" %}
     <section class="dashboard">
         <div class="panel panel--status">

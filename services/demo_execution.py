@@ -23,6 +23,7 @@ from dotenv import dotenv_values
 
 from core.models import TickData, TradeAction
 from core.strategies.base import StrategyResult
+from core.strategies.gapfade import evidence_headline
 from services.jev_trial import MODEL, score_candidate
 
 if TYPE_CHECKING:
@@ -429,7 +430,7 @@ class DemoExecution:
             )
         deviation = engine.settings.live_order_deviation
         slip = deviation * info.point
-        if abs(price - plan["entry"]) > slip + 1e-9:
+        if plan.get("entry_limit") is None and abs(price - plan["entry"]) > slip + 1e-9:
             raise RuntimeError(
                 "Price moved beyond the configured deviation from the scored entry"
             )
@@ -553,7 +554,9 @@ class DemoExecution:
             started = time.monotonic()
             jev_score = None
             jev_label = "jev unavailable"
-            if self.key:
+            if plan.get("skip_jev"):
+                jev_label = "Jev skipped: model-scored setup"
+            elif self.key:
                 try:
                     question = (
                         GAP_FADE_QUESTION
@@ -577,9 +580,19 @@ class DemoExecution:
                 jev_label = "Jev key missing"
             local_score = None
             features = plan.get("features")
-            if self.local_model is not None and isinstance(features, dict):
+            if plan.get("model_score") is not None:
+                local_score = float(plan["model_score"])
+            elif self.local_model is not None and isinstance(features, dict):
                 local_score = self.local_model.predict(features)
             score, source = blend_scores(jev_score, local_score, params)
+            if score is None and plan.get("prior_score") is not None:
+                # Jev did not answer: fall back to the backtest win rate for this setup.
+                score, source = float(plan["prior_score"]), "history"
+            if score is None and plan.get("entry_mode") == "gap_fade":
+                headline = evidence_headline() or {}
+                if headline.get("win_rate") is not None:
+                    score, source = float(headline["win_rate"]), "history"
+
             scored = datetime.now(UTC)
             self.record(
                 bar,

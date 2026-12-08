@@ -5,7 +5,7 @@
   "live_trading": false,
   "live_confirmation": "",
   "strategy": {
-    "name": "gapfade",
+    "name": "adaptive",
     "params": {
       "timeframe": "M5",
       "lookback": 1500,
@@ -19,6 +19,8 @@
       "min_remaining_fill": 0.5,
       "exit_time_ny": "15:30",
       "max_loss_pct": 0.05,
+      "adaptive_lots": 0.01,
+      "adaptive_entry_seconds": 120,
       "max_spread_stop_ratio": 0.1,
       "max_reward_multiple": 2.0,
       "breakeven_after_r": 0.0,

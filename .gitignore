@@ -12,3 +12,5 @@ test/.tmp/
 .DS_Store
 !data/research/
 data/research/*.npy
+data/research/adaptive_model.pkl
+data/research/*.tmp

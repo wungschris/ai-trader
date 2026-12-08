@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import threading
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -22,6 +23,7 @@ from core.models import SettingsStore
 from core.mt5_client import MT5Client
 from core.risk import RiskManager
 from core.scheduler import TradingScheduler
+from services import adaptive_retrain
 from services.demo_execution import DemoExecution
 from services.engine import TradingEngine
 from services.local_model import LocalModel
@@ -204,12 +206,17 @@ def create_app() -> FastAPI:
     app.include_router(api_router)
     app.include_router(stream_router)
 
+    retrain_stop = threading.Event()
+
     @app.on_event("startup")
     async def start_monitor():
         engine.start()
+        if engine.settings.strategy.name == "adaptive":
+            adaptive_retrain.start(retrain_stop, logger)
 
     @app.on_event("shutdown")
     async def on_shutdown():
+        retrain_stop.set()
         engine.stop()
         engine.mt5_client.shutdown()
 

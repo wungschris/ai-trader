@@ -82,6 +82,7 @@
     }
 
     function getChartPatternMarkers(checklist) {
+        if (checklist?.strategy === "adaptive") checklist = checklist.gapfade || {};
         const pattern = checklist?.pattern || {};
         if (checklist?.strategy === "gapfade") {
             // Shade today's cash session; draw the open, the target (yesterday's close) and the stop.
@@ -558,6 +559,10 @@
             renderGapFadeChecklist(checklist);
             return;
         }
+        if (checklist.strategy === "adaptive") {
+            renderAdaptiveChecklist(checklist);
+            return;
+        }
         const pattern = checklist.pattern || {};
         const trade = checklist.trade || {};
         const risk = checklist.risk || {};
@@ -652,6 +657,35 @@
     function localTime(iso) {
         const t = Date.parse(iso || "");
         return Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--";
+    }
+
+    function renderAdaptiveChecklist(checklist) {
+        const m = checklist.model || {};
+        const trade = checklist.trade || {};
+        const settings = m.settings || {};
+        const ev = m.evidence || {};
+        const row = (label, value) => `<div class="checklist-row"><span>${label}</span><span class="value">${escapeHtml(value)}</span></div>`;
+        const pts = (v) => (v == null ? "--" : `${v >= 0 ? "+" : ""}${formatNumber(v, 1)} pts`);
+        const rows = [
+            row("Engine state", checklist.state || "--"),
+            row("Last decision", (checklist.log || []).slice(-1)[0] || "--"),
+            row("Model expects (buy / sell)", `${pts(m.buy_points)} / ${pts(m.sell_points)}`),
+            row("Trades when better than", pts(m.threshold_points)),
+            row("Target / stop", settings.tp_atr != null ? `${settings.tp_atr} / ${settings.sl_atr} ATR (ATR ${formatNumber(m.atr, 1)} pts)` : "--"),
+            row("Time exit", settings.hold_bars != null ? `${settings.hold_bars * 5} minutes` : "--"),
+            row("Trained", m.trained_utc ? `${new Date(m.trained_utc).toLocaleString()} on the last ${settings.train_days || "all"} days (${m.samples} bars)` : "Not trained"),
+            row("Unseen-history test", ev.trades_per_day != null ? `${ev.trades_per_day}/day, ${formatNumber(ev.win_rate * 100, 0)}% won, ${pts(ev.points_per_trade)} per trade` : "--")
+        ];
+        if (trade.entry != null) {
+            rows.push(row("Order", `${trade.side} ${trade.lots} lot at ${formatNumber(trade.entry)}, target ${formatNumber(trade.tp)}, stop ${formatNumber(trade.sl)}, out after ${trade.hold_minutes} min`));
+        }
+        const modelHtml = `<div class="checklist-section"><h5>ADAPTIVE MODEL (every 5-minute candle while the market is open)</h5>${rows.join("")}</div>`;
+        if (checklist.gapfade && checklist.gapfade.strategy === "gapfade") {
+            renderGapFadeChecklist(checklist.gapfade);
+            checklistEl.innerHTML = modelHtml + checklistEl.innerHTML;
+        } else {
+            checklistEl.innerHTML = modelHtml;
+        }
     }
 
     function renderGapFadeChecklist(checklist) {
@@ -855,9 +889,11 @@
         const rates = data.rates || [];
         if (ratesTimeframeEl) ratesTimeframeEl.textContent = data.timeframe || "--";
         if (ratesLookbackEl) ratesLookbackEl.textContent = data.lookback ?? "--";
-        const isGapFade = data.strategy_checklist?.strategy === "gapfade";
+        const gapChecklist = data.strategy_checklist?.strategy === "adaptive"
+            ? data.strategy_checklist.gapfade : data.strategy_checklist;
+        const isGapFade = gapChecklist?.strategy === "gapfade";
         if (isGapFade) {
-            const setup = data.strategy_checklist.setup || {};
+            const setup = gapChecklist.setup || {};
             if (ratesTrendEl) {
                 ratesTrendEl.textContent = setup.gap_points != null
                     ? `Gap ${setup.gap_points > 0 ? "up" : "down"} ${formatNumber(setup.gap_pct, 2)}%`

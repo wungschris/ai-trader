@@ -1,0 +1,13 @@
+{
+ "tp_atr": 1.0,
+ "sl_atr": 2.0,
+ "hold_bars": 24,
+ "train_days": 0,
+ "per_day": 12,
+ "trades_per_day": 11.6,
+ "win_rate": 0.637,
+ "points_per_trade": -1.86,
+ "blocks_positive": 4,
+ "blocks": 8,
+ "sessions": 80
+}
