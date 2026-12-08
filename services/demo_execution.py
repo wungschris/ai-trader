@@ -1,7 +1,7 @@
 """Execute the locked strategy signal through the connected OANDA demo terminal.
 
 Entries pass the strategy trigger, the Jev score and the local model score, then the
-account risk checks: the planned loss stays within ``max_account_risk_pct`` (0.3%) of the
+account risk checks: the planned loss stays within ``max_account_risk_pct`` (capped at 5%) of the
 balance and the target never exceeds ``max_reward_multiple`` (2x) of the stop distance.
 """
 

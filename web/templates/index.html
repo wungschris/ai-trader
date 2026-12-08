@@ -600,7 +600,7 @@
                     <div class="checklist-box">
                         {% if gapfade %}
                         <h4 class="plan-title">Today's gap-fade checklist</h4>
-                        <div class="checklist-subtitle">1 the overnight gap is a modest size, 2 the market has not just sold off, 3 enter in the first minutes after 09:30 New York, 4 target yesterday's close, stop 2.5 gaps away, lose at most 0.3%, out by 15:30.</div>
+                        <div class="checklist-subtitle">1 the overnight gap is a modest size, 2 the market has not just sold off, 3 enter in the first minutes after 09:30 New York, 4 target yesterday's close, stop 2.5 gaps away, lose at most {{ '%.1f'|format(settings.strategy.params.get('max_loss_pct', 0.003) * 100) }}%, out by 15:30.</div>
                         {% else %}
                         <h4 class="plan-title">Gap Chase checklist</h4>
                         <div class="checklist-subtitle">1 a run of same-colour candles is the trend, 2 one or two small opposite candles are the pullback, 3 jump in as the run resumes, 4 lose at most 0.3%, breakeven after +x, take 2x.</div>
@@ -646,7 +646,7 @@
         <div class="evidence-tiles" id="evidence-tiles"></div>
         <div class="evidence-grid">
             <figure class="evidence-figure">
-                <figcaption id="evidence-curve-caption">Account balance, compounding at 0.3% risk per trade</figcaption>
+                <figcaption id="evidence-curve-caption">Account balance, compounding at the configured risk per trade</figcaption>
                 <canvas id="evidence-curve" class="evidence-canvas" role="img" aria-label="Backtest equity curve"></canvas>
             </figure>
             <div>

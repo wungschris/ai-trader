@@ -34,6 +34,14 @@ class ExecutionTests(unittest.TestCase):
         config = Path("config/saved_configs/US30.json").read_text()
         self.engine.settings = AppSettings.model_validate_json(config)
         params = self.engine.settings.strategy.params
+        # Pin a tight cap so these tests exercise the volume trimming and daily limit
+        # regardless of the preset's own risk setting.
+        self.preset_risk = (
+            params["max_account_risk_pct"],
+            self.engine.settings.risk.daily_loss_limit_pct,
+        )
+        params["max_account_risk_pct"] = 0.003
+        self.engine.settings.risk.daily_loss_limit_pct = 0.006
         self.engine._stop_event.is_set.return_value = False
         self.engine.scheduler.window_end.return_value = self.now + timedelta(hours=1)
         self.engine.scheduler.override_until.return_value = None
@@ -168,6 +176,19 @@ class ExecutionTests(unittest.TestCase):
         self.score.side_effect = switch
         self.assertIn("demo", self.run_signal()["reason"])
         self.send.assert_not_called()
+
+    def test_preset_risk_keeps_plan_volume_within_cap(self):
+        params = self.engine.settings.strategy.params
+        params["max_account_risk_pct"], self.engine.settings.risk.daily_loss_limit_pct = (
+            self.preset_risk
+        )
+        row = self.run_signal()
+        self.assertEqual(row["state"], "filled")
+        self.assertEqual(row["request"]["volume"], 0.1)
+        self.assertLessEqual(
+            (101 + 2 - 80) * 2 * row["request"]["volume"],
+            1000 * params["max_account_risk_pct"],
+        )
 
     def test_daily_loss_blocks(self):
         self.deals.return_value = (

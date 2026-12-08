@@ -132,7 +132,7 @@ def tick_check(cfg: GapFadeConfig, days, params: dict) -> list[dict]:
 
 
 def account_curve(trades: list[Trade], balance: float, cfg: GapFadeConfig) -> dict:
-    """Compound at 0.3% risk; trades the minimum lot cannot afford are skipped."""
+    """Compound at max_loss_pct risk; trades the minimum lot cannot afford are skipped."""
     equity = balance
     value = cfg.symbol_config.value_per_index_point_per_lot_usd
     taken = skipped = 0
@@ -190,6 +190,8 @@ def build_evidence(params: dict[str, Any], balance: float = 1000.0) -> dict[str,
             "stop_gap": cfg.stop_gap,
             "exit_time_ny": cfg.exit_time_ny,
         },
+        "risk_pct": cfg.max_loss_pct,
+        "max_lot": cfg.max_lot,
         "period": [str(days[0].date), str(days[-1].date)],
         "sessions": len(days),
         "trades": full["n"],

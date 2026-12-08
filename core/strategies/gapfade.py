@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from ..models import SignalAction
+from ..models import MAX_TRADE_RISK_PCT, SignalAction
 from .base import Strategy, StrategyResult
 
 NEW_YORK = ZoneInfo("America/New_York")
@@ -87,8 +87,8 @@ class GapFadeConfig:
             for name in cfg.symbol_config.__dataclass_fields__:
                 if name in symbol:
                     setattr(cfg.symbol_config, name, float(symbol[name]))
-        # The account rule: never risk more than 0.3% of the balance on one position.
-        cfg.max_loss_pct = min(0.003, max(0.0, cfg.max_loss_pct))
+        # The account rule: never risk more than MAX_TRADE_RISK_PCT on one position.
+        cfg.max_loss_pct = min(MAX_TRADE_RISK_PCT, max(0.0, cfg.max_loss_pct))
         cfg.fill = min(1.0, max(0.1, cfg.fill))
         cfg.stop_gap = max(0.5, cfg.stop_gap)
         cfg.entry_window_minutes = max(1, cfg.entry_window_minutes)

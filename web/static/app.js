@@ -803,8 +803,9 @@
         ];
         document.getElementById("evidence-tiles").innerHTML = tiles.map(([label, value, note]) =>
             `<div class="evidence-tile"><div class="tile-label">${label}</div><div class="tile-value">${escapeHtml(value)}</div><div class="tile-note">${escapeHtml(note)}</div></div>`).join("");
+        const riskText = `${formatNumber((summary.risk_pct ?? 0.003) * 100, 1)}%`;
         document.getElementById("evidence-curve-caption").textContent =
-            `Account balance from ${formatNumber(summary.curve_balance, 0)}, compounding at 0.3% risk per trade`;
+            `Account balance from ${formatNumber(summary.curve_balance, 0)}, compounding at ${riskText} risk per trade`;
         document.getElementById("evidence-months").innerHTML = (summary.monthly || []).map((m) =>
             `<div class="evidence-month ${m.sum_r >= 0 ? "up" : "down"}" title="${m.n} trades, ${pct(m.win_rate)} won">` +
             `${escapeHtml(m.month)}<strong>${signed(m.sum_r, 1)} R</strong>${m.n} tr, ${pct(m.win_rate)}</div>`).join("");
@@ -825,7 +826,7 @@
         document.getElementById("evidence-note").textContent =
             `Costs: ${summary.costs}. Rule: gaps ${rule.gap_pct?.[0]}-${rule.gap_pct?.[1]}%, 5-day RSI at least ${rule.rsi_min}, ` +
             `target ${formatNumber((rule.fill || 1) * 100, 0)}% of the gap, stop ${rule.stop_gap} gaps, exit ${rule.exit_time_ny} New York. ` +
-            `At 0.3% risk the minimum lot needs a balance of about ${formatNumber(summary.balance_needed_for_all_trades, 0)} to take every setup ` +
+            `At ${riskText} risk the minimum lot needs a balance of about ${formatNumber(summary.balance_needed_for_all_trades, 0)} to take every setup ` +
             `(median ${formatNumber(summary.balance_needed_for_median_trade, 0)}); smaller balances skip the wider stops. ` +
             `A backtest is evidence, not a promise: months with a strong sell-off lose.`;
         drawEvidenceCurve(summary);

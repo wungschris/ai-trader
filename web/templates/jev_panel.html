@@ -2,7 +2,7 @@
 <section id="jev-insights" aria-labelledby="jev-heading">
   <div class="jev-top"><h2 id="jev-heading">US30 broker orders</h2><span id="jev-status" role="status">Connecting...</span></div>
   {% if gapfade %}
-  <p>GapFade looks once a day, at the 09:30 New York open. If the overnight gap is a modest size and the market has not just sold off, the plan fades the gap toward yesterday's close. Jev and the local model score the plan; the final MT5 quote and risk checks cap the loss at 0.3% of the balance.</p>
+  <p>GapFade looks once a day, at the 09:30 New York open. If the overnight gap is a modest size and the market has not just sold off, the plan fades the gap toward yesterday's close. Jev and the local model score the plan; the final MT5 quote and risk checks cap the loss at {{ '%.1f'|format(settings.strategy.params.get('max_loss_pct', 0.003) * 100) }}% of the balance.</p>
   {% else %}
   <p>Gap Chase must arm (a run of same-colour candles, a small opposite pullback, live trigger as the run resumes). The plan is then scored by Jev and by the local model trained on settled outcomes. The blended score must reach the threshold before the final MT5 quote and risk checks: at most 0.3% of the balance at risk, and a target no further than twice the stop distance.</p>
   {% endif %}

@@ -5,7 +5,7 @@ from decimal import Decimal
 from math import isfinite
 from typing import Dict, Optional
 
-from .models import TradeAction
+from .models import MAX_TRADE_RISK_PCT, TradeAction
 from .mt5_client import MT5Client
 
 try:
@@ -87,7 +87,7 @@ class LiveBroker:
         balance: float,
     ) -> tuple[float, float, float]:
         info = mt5.symbol_info(symbol)
-        if info is None or not 0 < risk_pct <= 0.003 or not isfinite(balance) or balance <= 0:
+        if info is None or not 0 < risk_pct <= MAX_TRADE_RISK_PCT or not isfinite(balance) or balance <= 0:
             raise RuntimeError("Invalid account risk or symbol data")
         if not all(value is not None and isfinite(value) and value > 0 for value in (volume, stop_loss, take_profit)):
             raise RuntimeError("Risk-capped entries require a valid volume, stop and target")

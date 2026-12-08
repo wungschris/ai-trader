@@ -134,6 +134,11 @@ class SchedulerSettings(BaseModel):
         return datetime.strptime(self.end_time_2, "%H:%M").time()
 
 
+# Hard ceiling on the share of the balance one position may lose at its stop.
+# Every strategy and the final MT5 order check clamp to this.
+MAX_TRADE_RISK_PCT = 0.05
+
+
 class RiskSettings(BaseModel):
     max_positions_per_symbol: int = 5
     daily_loss_limit_pct: float = 0.003
